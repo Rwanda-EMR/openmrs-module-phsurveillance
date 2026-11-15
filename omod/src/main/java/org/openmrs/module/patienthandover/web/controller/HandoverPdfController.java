@@ -221,6 +221,24 @@ public class HandoverPdfController {
 		if (patientTeam.isEmpty() && first.getUuid() != null && !first.getUuid().equals(teamKey))
 			patientTeam = service.getHandoverTeam("PATIENT", first.getUuid());
 		teams(doc, patientTeam, first);
+		org.openmrs.module.patienthandover.domain.FlashReport flash = key.startsWith("single:") ? null : service
+		        .getFlashReportByBatch(key);
+		if (flash != null) {
+			section(
+			    doc,
+			    "WARD FLASH REPORT - "
+			            + org.openmrs.module.patienthandover.flash.FlashReportTemplates.label(flash.getService())
+			                    .toUpperCase());
+			List<String[]> flashRows = new ArrayList<String[]>(
+			        org.openmrs.module.patienthandover.flash.FlashReportTemplates.rows(flash));
+			flashRows.add(
+			    0,
+			    new String[] {
+			            "Date / Shift",
+			            new java.text.SimpleDateFormat("dd/MM/yyyy").format(flash.getReportDate()) + " / "
+			                    + flash.getShift() });
+			table(doc, new String[] { "Item", "Value" }, flashRows.toArray(new String[0][]));
+		}
 		if (summarized) {
 			int stable = 0, urgent = 0, critical = 0, cured = 0, defaulted = 0, died = 0, transferred = 0;
 			for (PatientHandover handover : list) {

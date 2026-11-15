@@ -15,6 +15,11 @@ final class PaginationSupport {
 	}
 	
 	static <T> List<T> list(List<T> rows, int requestedPage, PageModel model, String prefix) {
+		return list(rows, requestedPage, model, prefix, PAGE_SIZE);
+	}
+	
+	static <T> List<T> list(List<T> rows, int requestedPage, PageModel model, String prefix, int pageSize) {
+		final int PAGE_SIZE = pageSize;
 		int totalItems = rows == null ? 0 : rows.size();
 		int totalPages = Math.max(1, (totalItems + PAGE_SIZE - 1) / PAGE_SIZE);
 		int page = Math.max(1, Math.min(requestedPage, totalPages));

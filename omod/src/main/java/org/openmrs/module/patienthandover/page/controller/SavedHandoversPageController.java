@@ -89,7 +89,12 @@ public class SavedHandoversPageController {
 			teamsByBatch.put(key, service.getHandoverTeam("PATIENT", teamKey));
 		}
 		model.addAttribute("teamsByBatch", teamsByBatch);
-		model.addAttribute("batches", PaginationSupport.map(batches, page, model, "batch"));
+		Map<String, List<PatientHandover>> shown = PaginationSupport.map(batches, page, model, "batch");
+		Map<String, Boolean> flashAttached = new LinkedHashMap<String, Boolean>();
+		for (String key : shown.keySet())
+			flashAttached.put(key, !key.startsWith("single:") && service.getFlashReportByBatch(key) != null);
+		model.addAttribute("flashAttached", flashAttached);
+		model.addAttribute("batches", shown);
 	}
 	
 	private boolean valid(String care, String status) {

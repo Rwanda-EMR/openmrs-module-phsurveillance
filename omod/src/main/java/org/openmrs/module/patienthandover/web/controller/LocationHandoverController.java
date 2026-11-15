@@ -237,17 +237,8 @@ public class LocationHandoverController {
 		}
 		
 		Date minimumEncounterDate = "OPD".equals(careSetting) ? getStartOfToday() : getTwoDaysAgo();
-		List<Integer> patientIds = patienthandoverService.getActivePatientIdsByEncounterLocations(locationIds,
-		    minimumEncounterDate);
-		
-		List<Patient> patients = new ArrayList<Patient>();
-		for (Integer patientId : patientIds) {
-			Patient patient = patientService.getPatient(patientId);
-			if (patient != null && !Boolean.TRUE.equals(patient.getVoided())) {
-				patients.add(patient);
-			}
-		}
-		return patients;
+		return patienthandoverService.getPatientsByIds(patienthandoverService.getActivePatientIdsWithRecentEncounters(
+		    locationIds, minimumEncounterDate, null, null));
 	}
 	
 	private List<Patient> getPatientsForWorklist(Location location, String careSetting, HttpSession session) {

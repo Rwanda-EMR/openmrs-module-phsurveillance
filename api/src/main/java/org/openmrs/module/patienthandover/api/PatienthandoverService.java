@@ -86,6 +86,103 @@ public interface PatienthandoverService extends OpenmrsService {
 	@Authorized()
 	List<PatientHandover> getPatientHandoversByPatient(Patient patient) throws APIException;
 	
+	/**
+	 * Laboratory orders requested in [from, to) at the given locations (encounter location of the
+	 * order), with results, cancellations, sample receipt and the names to display them.
+	 */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_VIEW_REPORTS)
+	org.openmrs.module.patienthandover.lab.LabReportData getLabReportData(Date from, Date to, List<Integer> locationIds)
+	        throws APIException;
+	
+	/**
+	 * Laboratory tests ordered since the date, as test concept id -> number of orders, most ordered
+	 * first. Empty when the lab order type is not configured.
+	 */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_VIEW_REPORTS)
+	Map<Integer, Integer> getOrderedLabTests(Date since) throws APIException;
+	
+	// ------------------------------------------------------------------ administration
+	
+	/**
+	 * Per record type (PATIENT, PHARMACY, TROLLEY, EQUIPMENT, LABORATORY, FLASH): {active, pending,
+	 * voided}.
+	 */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	Map<String, long[]> getAdminCounts() throws APIException;
+	
+	/** One page of records matching the query: {List of AdminRecord, Integer total}. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	Object[] getAdminRecords(org.openmrs.module.patienthandover.admin.AdminQuery query) throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	org.openmrs.module.patienthandover.admin.AdminRecord getAdminRecord(String type, String key) throws APIException;
+	
+	/**
+	 * Changes the shift, receiving provider and/or status of a record (all rows of a patient
+	 * batch). Null leaves a value as it is. The reason is kept in the audit log.
+	 */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	void updateAdminRecord(String type, String key, String shift, Integer receivingProviderId, String status, String reason)
+	        throws APIException;
+	
+	/** Voids (hides everywhere, restorable) a record, or every row of a patient batch. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	void voidAdminRecord(String type, String key, String reason) throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	void restoreAdminRecord(String type, String key) throws APIException;
+	
+	/** Permanently deletes a voided record with its items and team; returns the rows removed. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	int purgeAdminRecord(String type, String key) throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	List<Map<String, Object>> getAllHandoverDrafts() throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	void deleteHandoverDraft(String uuid) throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	int deleteHandoverDraftsOlderThan(Date cutoff) throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	long countHandoverDraftsOlderThan(Date cutoff) throws APIException;
+	
+	/**
+	 * Audit events, newest first: {List of rows (eventDate, eventType, user, location, record,
+	 * successful, details), Integer total}.
+	 */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	Object[] getAuditEvents(String eventType, Date from, Date to, int first, int max) throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	List<String> getAuditEventTypes() throws APIException;
+	
+	/** Whether a database table can be read, for the configuration check. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_ADMINISTER)
+	boolean isTableReadable(String table) throws APIException;
+	
+	/** The flash report of a ward for a date and shift, or null. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_CREATE)
+	org.openmrs.module.patienthandover.domain.FlashReport getFlashReport(Location location, Date reportDate, String shift)
+	        throws APIException;
+	
+	/** The ward's most recent flash report (used to remember its service), or null. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_CREATE)
+	org.openmrs.module.patienthandover.domain.FlashReport getLatestFlashReport(Location location) throws APIException;
+	
+	/** The flash report attached to a patient handover batch, or null. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_VIEW)
+	org.openmrs.module.patienthandover.domain.FlashReport getFlashReportByBatch(String batchUuid) throws APIException;
+	
+	/** All wards' flash reports of a date, both shifts, oldest first. */
+	@Authorized(PatienthandoverConfig.PRIVILEGE_VIEW)
+	List<org.openmrs.module.patienthandover.domain.FlashReport> getFlashReports(Date reportDate) throws APIException;
+	
+	@Authorized(PatienthandoverConfig.PRIVILEGE_CREATE)
+	org.openmrs.module.patienthandover.domain.FlashReport saveFlashReport(
+	        org.openmrs.module.patienthandover.domain.FlashReport report) throws APIException;
+	
 	/** The unsubmitted Make Handover form of a user at a location and care setting, or null. */
 	@Authorized(PatienthandoverConfig.PRIVILEGE_CREATE)
 	PatientHandoverDraft getPatientHandoverDraft(User user, Location location, String careSetting) throws APIException;
@@ -109,6 +206,15 @@ public interface PatienthandoverService extends OpenmrsService {
 	@Authorized(PatienthandoverConfig.PRIVILEGE_CREATE)
 	Map<Integer, Map<String, SbarSuggestionBuilder.Suggestion>> getSbarSuggestions(List<Patient> patients)
 	        throws APIException;
+	
+	/**
+	 * As {@link #getSbarSuggestions(List)}, but patients in {@code anyTimePatientIds} use their
+	 * latest values even when saved before their current admission (used for manually added
+	 * patients whose admission-limited text is empty).
+	 */
+	@Authorized()
+	Map<Integer, Map<String, SbarSuggestionBuilder.Suggestion>> getSbarSuggestions(List<Patient> patients,
+	        java.util.Collection<Integer> anyTimePatientIds) throws APIException;
 	
 	/**
 	 * Plain-text explanation of the SBAR pre-fill for one patient: the admission time and, for
@@ -147,6 +253,28 @@ public interface PatienthandoverService extends OpenmrsService {
 	@Authorized()
 	List<Integer> getActivePatientIdsByEncounterLocations(List<Integer> locationIds, Date from, Date toExclusive)
 	        throws APIException;
+	
+	/**
+	 * Patients whose latest encounter (visits are ignored) was at one of the given locations on or
+	 * after {@code encounterSince}. When given, admission bounds additionally require an encounter
+	 * at one of the locations in [admittedFrom, admittedBefore). Most recently seen patients first.
+	 */
+	@Authorized()
+	List<Integer> getActivePatientIdsWithRecentEncounters(List<Integer> locationIds, Date encounterSince, Date admittedFrom,
+	        Date admittedBefore) throws APIException;
+	
+	/**
+	 * Current admission date of each patient, from encounters only (visits are ignored because they
+	 * are often left open): the later of the latest admission-form encounter and the start of the
+	 * current stretch of care (encounters with no gap longer than the episode gap). Patients
+	 * without encounters are absent.
+	 */
+	@Authorized()
+	Map<Integer, Date> getAdmissionDates(List<Integer> patientIds) throws APIException;
+	
+	/** Non-voided patients for the given ids, loaded in bulk, in the order of the ids. */
+	@Authorized()
+	List<Patient> getPatientsByIds(List<Integer> patientIds) throws APIException;
 	
 	@Authorized()
 	List<Integer> searchActivePatientIds(String query, int limit) throws APIException;

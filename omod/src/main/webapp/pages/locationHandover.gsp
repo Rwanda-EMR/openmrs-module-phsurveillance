@@ -41,6 +41,10 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
         def sbarSuggestions         = binding.hasVariable('sbarSuggestions')         ? sbarSuggestions         : [:]
         def viewAllPatients         = binding.hasVariable('viewAllPatients')         ? viewAllPatients         : false
         def showManualPatients      = binding.hasVariable('showManualPatients')      ? showManualPatients      : false
+        def pickerMode              = binding.hasVariable('pickerMode')              ? pickerMode              : false
+        def listPatientIds          = binding.hasVariable('listPatientIds')          ? listPatientIds          : []
+        def manualPatientIds        = binding.hasVariable('manualPatientIds')        ? manualPatientIds        : []
+        def admissionDates          = binding.hasVariable('admissionDates')          ? admissionDates          : [:]
         def rejectedForm            = binding.hasVariable('rejectedForm')            ? rejectedForm            : [:]
         def hasRejectedForm         = rejectedForm && !rejectedForm.isEmpty()
         def rejectedValue           = { fieldName -> def values = rejectedForm ? rejectedForm[fieldName] : null; values && values.length ? values[0] : '' }
@@ -81,25 +85,23 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
                             <option value="OPD" ${ careSetting == 'OPD' ? 'selected="selected"' : '' }>OPD</option>
                         </select>
                     </label>
-                    <label>Admitted from
-                        <input type="date" name="admittedFrom" value="${ attr(admittedFrom) }" max="${ attr(admittedTo) }" required="required"/>
+                    <label title="Show patients whose latest encounter at this location is within this many days">Recent encounters (days)
+                        <input type="number" name="recentDays" value="${ attr(recentDays) }" min="1" max="${ maxRecentDays }" step="1" required="required" style="width: 6em;"/>
                     </label>
-                    <label>Admitted to
-                        <input type="date" name="admittedTo" value="${ attr(admittedTo) }" required="required"/>
-                    </label>
+                    <input type="hidden" name="changeList" value="true"/>
                     <input type="submit" value="Load patients"/>
                 </form>
             </div>
 
             <div class="ph-patient-actions">
-                <details class="ph-add-patient-picker" ${ searchQuery != null || (stagedPatients != null && !stagedPatients.isEmpty()) ? 'open="open"' : '' }>
+                <details class="ph-add-patient-picker" ${ searchQuery != null ? 'open="open"' : '' }>
                     <summary class="button confirm">+ Add patient</summary>
                     <div class="ph-picker-panel">
-                        <strong>Find one patient to add</strong>
-                        <p class="ph-help-text">Search and add patients one at a time. When the temporary list is complete, add all of them to the worklist.</p>
+                        <strong>Find a patient to add</strong>
+                        <p class="ph-help-text">Search, then click <em>Add</em> next to the patient: they go straight into your handover list. Search again to add another.</p>
                         <form method="get" class="ph-make-control-row ph-patient-search" action="${ ui.pageLink('patienthandover', 'locationHandover') }">
                             <input type="hidden" name="careSetting" value="${ attr(careSetting) }"/>
-                            <input type="hidden" name="admittedFrom" value="${ attr(admittedFrom) }"/><input type="hidden" name="admittedTo" value="${ attr(admittedTo) }"/>
+                            <input type="hidden" name="admittedFrom" value="${ attr(admittedFrom) }"/><input type="hidden" name="admittedTo" value="${ attr(admittedTo) }"/><input type="hidden" name="recentDays" value="${ attr(recentDays) }"/>
                             <input type="text" name="query" value="${ attr(searchQuery) }" placeholder="Patient name or identifier" required="required"/>
                             <button type="submit">Search patient</button>
                         </form>
@@ -110,59 +112,135 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
                                 <table class="ph-table ph-compact-table">
                                     <tr><th>Name</th><th>Identifier</th><th>Gender</th><th>Action</th></tr>
                                     <% searchResults.each { result -> %>
-                                        <tr><td>${ h(result.personName.fullName) }</td><td>${ h(result.patientIdentifier?.identifier) }</td><td>${ h(result.gender) }</td><td><a class="button" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, stagePatientId: result.patientId]) }">Add</a></td></tr>
+                                        <tr><td>${ h(result.personName.fullName) }</td><td>${ h(result.patientIdentifier?.identifier) }</td><td>${ h(result.gender) }</td><td>
+                                            <% if (manualPatientIds.contains(result.patientId)) { %>
+                                                <span class="ph-chip">&#10003; In list</span>
+                                            <% } else { %>
+                                                <a class="button confirm" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays, query: searchQuery, manualPatientId: result.patientId]) }">Add</a>
+                                            <% } %>
+                                        </td></tr>
                                     <% } %>
                                 </table>
                             <% } %>
-                        <% } %>
-                        <h4>Patients ready to add (${ stagedPatients?.size() ?: 0 })</h4>
-                        <% if (stagedPatients == null || stagedPatients.isEmpty()) { %>
-                            <p>No patient has been selected yet.</p>
-                        <% } else { %>
-                            <table class="ph-table ph-compact-table">
-                                <tr><th>Patient</th><th>Identifier</th><th>Action</th></tr>
-                                <% stagedPatients.each { patient -> %>
-                                    <tr><td>${ h(patient.personName?.fullName) }</td><td>${ h(patient.patientIdentifier?.identifier ?: '-') }</td><td><a href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, removeStagedPatientId: patient.patientId]) }">Remove</a></td></tr>
-                                <% } %>
-                            </table>
-                            <a class="button confirm" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, commitStaged: true, viewAll: true]) }">Add ${ stagedPatients.size() } patient(s) to worklist</a>
-                            <a class="button cancel" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, clearStaged: true]) }">Clear temporary list</a>
                         <% } %>
                     </div>
                 </details>
                 <span class="ph-chip">Manually added: ${ manuallyAddedPatients?.size() ?: 0 }</span>
                 <% if (manuallyAddedPatients != null && !manuallyAddedPatients.isEmpty()) { %>
-                    <a class="ph-link-muted" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, clearManual: true]) }">Clear manually added</a>
+                    <a class="ph-link-muted" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays, clearManual: true]) }">Clear manually added</a>
                 <% } %>
 
                 <form method="get" class="ph-worklist-search" action="${ ui.pageLink('patienthandover', 'locationHandover') }">
                     <input type="hidden" name="careSetting" value="${ attr(careSetting) }"/>
-                    <input type="hidden" name="admittedFrom" value="${ attr(admittedFrom) }"/><input type="hidden" name="admittedTo" value="${ attr(admittedTo) }"/>
+                    <input type="hidden" name="admittedFrom" value="${ attr(admittedFrom) }"/><input type="hidden" name="admittedTo" value="${ attr(admittedTo) }"/><input type="hidden" name="recentDays" value="${ attr(recentDays) }"/>
                     <label for="worklistPatientFilter" class="ph-visually-hidden">Find patient in this worklist</label>
                     <span class="ph-search-controls">
                         <input id="worklistPatientFilter" type="text" name="worklistQuery" value="${ attr(worklistQuery) }" placeholder="Find patient in worklist"/>
                         <button type="submit">Search</button>
                     </span>
                     <% if (worklistQuery != null && !worklistQuery.isEmpty()) { %>
-                        <a class="ph-link-muted" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo]) }">Clear</a>
+                        <a class="ph-link-muted" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays]) }">Clear</a>
                     <% } %>
                 </form>
             </div>
         </section>
 
+        <% if (binding.hasVariable('flashStateJson') && flashStateJson) { %>
+            <div class="ph-flash-strip" id="flashStrip" role="region" aria-label="Ward flash report">
+                <span class="ph-flash-strip-items" id="flashStripItems"><span class="ph-flash-strip-title">Flash report</span></span>
+                <button type="button" class="ph-btn-secondary ph-flash-strip-button" id="flashStripButton" onclick="openFlashPanel()">Fill flash report</button>
+            </div>
+
+            <dialog id="flashPanel" class="ph-flash-panel" aria-labelledby="flashPanelTitle">
+                <form id="flashForm" onsubmit="saveFlashReport(); return false;">
+                    <div class="ph-flash-panel-head">
+                        <h3 id="flashPanelTitle">Ward flash report</h3>
+                        <button type="button" class="ph-dialog-close" onclick="closeFlashPanel()" aria-label="Close">&times;</button>
+                    </div>
+                    <p class="ph-hint">${ h(currentLocation.name) }. Saved separately from the handover, so you can fill it at any time; it is attached to the handover you submit for this shift.</p>
+                    <div class="ph-flash-meta">
+                        <label>Date <input type="date" id="flashDate" onchange="loadFlashReport()"/></label>
+                        <label>Shift <select id="flashShift" onchange="loadFlashReport()"><option value="DAY">Day</option><option value="NIGHT">Night</option></select></label>
+                        <label>Service <select id="flashService" onchange="renderFlashFields()"><option value="">-- Choose service --</option></select></label>
+                    </div>
+                    <div id="flashFields" class="ph-flash-fields"></div>
+                    <div class="ph-flash-panel-foot">
+                        <span id="flashStatus" class="ph-hint" role="status"></span>
+                        <button type="button" class="ph-btn-ghost" onclick="closeFlashPanel()">Close</button>
+                        <input type="submit" class="ph-btn-primary" value="Save flash report"/>
+                    </div>
+                </form>
+            </dialog>
+        <% } %>
+
         <% if (patients == null || patients.isEmpty()) { %>
             <div class="ph-empty-state">
-                <p><strong>No active ${ h(careSetting) } patients admitted between ${ h(admittedFrom) } and ${ h(admittedTo) } were found at ${ h(currentLocation.name) } or its departments.</strong></p>
+                <p><strong>No active ${ h(careSetting) } patients with encounters in the last ${ recentDays } day${ recentDays == 1 ? '' : 's' }<% if (admissionFilterActive) { %> admitted ${ admittedFrom ? 'from ' + h(admittedFrom) : '' } ${ admittedTo ? 'to ' + h(admittedTo) : '' }<% } %> were found at ${ h(currentLocation.name) } or its departments.</strong></p>
+                <p>Increase <em>Recent encounters (days)</em><% if (admissionFilterActive) { %> or clear the admission filter<% } %> to load more patients.</p>
                 <p>Use <em>Add patient</em> above when the patient is not displayed automatically.</p>
             </div>
+        <% } else if (pickerMode) {
+            def admittedFormat = new java.text.SimpleDateFormat('dd MMM yyyy')
+        %>
+            <form id="handoverPickerForm" method="get" action="${ ui.pageLink('patienthandover', 'locationHandover') }" onsubmit="return confirmHandoverList();">
+                <input type="hidden" name="careSetting" value="${ attr(careSetting) }"/>
+                <input type="hidden" name="admittedFrom" value="${ attr(admittedFrom) }"/><input type="hidden" name="admittedTo" value="${ attr(admittedTo) }"/><input type="hidden" name="recentDays" value="${ attr(recentDays) }"/>
+                <input type="hidden" name="confirmList" value="true"/>
+                <input type="hidden" name="viewAll" value="true"/>
+                <div class="ph-picker-layout">
+                    <section class="ph-card ph-picker-main">
+                        <div class="ph-section-header">
+                            <h3 class="ph-section-title"><span class="ph-step">1</span> Choose patients to hand over <span class="ph-chip">${ patients.size() } on worklist</span> <span class="ph-chip">Encounters in last ${ recentDays } day${ recentDays == 1 ? '' : 's' }</span><% if (admissionFilterActive) { %> <span class="ph-chip">Admitted ${ admittedFrom ? 'from ' + h(admittedFrom) : '' } ${ admittedTo ? 'to ' + h(admittedTo) : '' }</span><% } %></h3>
+                            <div class="ph-table-toolbar">
+                                <input type="search" id="pickerFilter" class="ph-picker-filter" placeholder="Filter by name or identifier" oninput="filterPicker(this.value)" aria-label="Filter patients"/>
+                                <button type="button" class="ph-btn-secondary" onclick="setPickerTicks(true)">Add all shown</button>
+                            </div>
+                        </div>
+                        <p class="ph-hint">Newest admissions first. Tick a patient to add them to your handover list. Patients added with <em>+ Add patient</em> go into the list automatically.</p>
+                        <div class="ph-picker-grid">
+                        <% patients.each { patient ->
+                            def pid = patient.patientId
+                            def identifier = patient.patientIdentifier?.identifier
+                            def admitted = admissionDates ? admissionDates[pid] : null
+                            def inList = listPatientIds.contains(pid) || manualPatientIds.contains(pid)
+                        %>
+                            <label class="ph-picker-card${ inList ? ' is-selected' : '' }" data-patient-search="${ attr((patient.personName?.fullName + ' ' + (identifier ?: '')).toLowerCase()) }" data-identifier="${ attr(identifier ?: 'No identifier') }" data-name="${ attr(patient.personName?.fullName) }">
+                                <input type="checkbox" class="pickerSelection" name="listPatientIds" value="${ pid }" ${ inList ? 'checked="checked"' : '' } onchange="onPickerTick(this)"/>
+                                <span class="ph-picker-text">
+                                    <strong class="ph-picker-id">${ h(identifier ?: 'No identifier') }</strong>
+                                    <span class="ph-picker-name">${ h(patient.personName?.fullName) }</span>
+                                    <span class="ph-picker-meta">${ h(patient.gender) }${ patient.age != null ? ' &middot; ' + patient.age + ' y' : '' }${ manualPatientIds.contains(pid) ? ' &middot; added manually' : '' }</span>
+                                    <span class="ph-picker-meta">${ admitted ? 'Admitted ' + admittedFormat.format(admitted) : 'Admission date unknown' }</span>
+                                </span>
+                            </label>
+                        <% } %>
+                        </div>
+                        <p id="pickerNoMatch" class="ph-hint" style="display:none;">No patient matches this filter.</p>
+                    </section>
+
+                    <aside class="ph-card ph-cart" aria-label="Your handover list">
+                        <div class="ph-cart-head">
+                            <h3 class="ph-section-title">Your handover list <span class="ph-chip" id="pickerCount">0</span></h3>
+                            <button type="button" class="ph-btn-ghost" id="cartClear" onclick="setPickerTicks(false)">Clear</button>
+                        </div>
+                        <p id="cartEmpty" class="ph-hint">Tick patients to add them here.</p>
+                        <ol id="cartItems" class="ph-cart-items"></ol>
+                        <input type="submit" id="cartConfirm" class="ph-btn-primary ph-cart-confirm" value="Confirm list and fill SBAR"/>
+                    </aside>
+                </div>
+            </form>
         <% } else { %>
+            <div class="ph-list-banner">
+                <span><strong>${ binding.hasVariable('patientTotalItems') ? patientTotalItems : patients.size() }</strong> patient(s) in your handover list</span>
+                <a class="ph-btn-secondary" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays, changeList: true]) }">Change list</a>
+            </div>
             <form id="handoverBatchForm" method="post"
                   action="${ ui.pageLink('patienthandover', 'locationHandover') }"
                   novalidate="novalidate"
                   onsubmit="return reviewBatch();">
 
                 <input type="hidden" name="careSetting" value="${ attr(careSetting) }"/>
-                <input type="hidden" name="admittedFrom" value="${ attr(admittedFrom) }"/><input type="hidden" name="admittedTo" value="${ attr(admittedTo) }"/>
+                <input type="hidden" name="admittedFrom" value="${ attr(admittedFrom) }"/><input type="hidden" name="admittedTo" value="${ attr(admittedTo) }"/><input type="hidden" name="recentDays" value="${ attr(recentDays) }"/>
                 <input type="hidden" name="showManual" value="${ showManualPatients ? 'true' : 'false' }"/>
                 <input type="hidden" name="viewAll" value="${ viewAllPatients ? 'true' : 'false' }"/>
                 <input type="hidden" name="page" value="${ binding.hasVariable('patientCurrentPage') ? patientCurrentPage : 1 }"/>
@@ -188,12 +266,12 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
 
                 <section class="ph-card">
                     <div class="ph-section-header">
-                        <h3 class="ph-section-title"><span class="ph-step">2</span> Patients <span class="ph-chip">${ binding.hasVariable('patientTotalItems') ? patientTotalItems : patients.size() } on worklist</span></h3>
+                        <h3 class="ph-section-title"><span class="ph-step">2</span> Patients <span class="ph-chip">${ binding.hasVariable('patientTotalItems') ? patientTotalItems : patients.size() } on worklist</span> <span class="ph-chip">Encounters in last ${ recentDays } day${ recentDays == 1 ? '' : 's' }</span><% if (admissionFilterActive) { %> <span class="ph-chip">Admitted ${ admittedFrom ? 'from ' + h(admittedFrom) : '' } ${ admittedTo ? 'to ' + h(admittedTo) : '' }</span><% } %></h3>
                         <div class="ph-table-toolbar">
                             <label class="ph-select-all"><input type="checkbox" id="selectAllPatients" onclick="toggleAllPatients(this)"/> Select all on this page</label>
                             <span class="ph-selected-count"><strong id="selectedPatientCount">0</strong> selected</span>
                             <% if (!viewAllPatients) { %>
-                                <a class="ph-btn-secondary" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, worklistQuery: worklistQuery, viewAll: true]) }">View all</a>
+                                <a class="ph-btn-secondary" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays, worklistQuery: worklistQuery, viewAll: true]) }">View all</a>
                             <% } %>
                             <button type="button" class="ph-btn-ghost" onclick="removeSelectedPatients()">Remove selected</button>
                             <button type="button" class="ph-btn-secondary" onclick="cleanSelectedSbar('dates')" title="After review: remove the dates such as (19 Aug 14:06) from the SBAR text of the selected patients">Remove dates</button>
@@ -210,11 +288,11 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
                         <div class="handover-patient-row ph-patient-card" data-patient-search="${ attr((patient.personName.fullName + ' ' + (patient.patientIdentifier?.identifier ?: '')).toLowerCase()) }">
                             <div class="ph-patient-card-head">
                                 <label class="ph-patient-select" title="Include this patient in the handover">
-                                    <input type="checkbox" class="patientSelection" name="patientIds" value="${ pid }" ${ rejectedPatientIds.contains(pid.toString()) ? 'checked="checked"' : '' }/>
+                                    <input type="checkbox" class="patientSelection" name="patientIds" value="${ pid }" ${ (hasRejectedForm ? rejectedPatientIds.contains(pid.toString()) : true) ? 'checked="checked"' : '' }/>
                                 </label>
                                 <div class="ph-patient-identity">
                                     <strong>${ h(patient.personName.fullName) }</strong>
-                                    <span>${ h(patient.patientIdentifier?.identifier ?: 'No identifier') } &middot; ${ h(patient.gender) }${ patient.age != null ? ' &middot; ' + patient.age + ' y' : '' }</span>
+                                    <span>${ h(patient.patientIdentifier?.identifier ?: 'No identifier') } &middot; ${ h(patient.gender) }${ patient.age != null ? ' &middot; ' + patient.age + ' y' : '' }${ admissionDates && admissionDates[pid] ? ' &middot; Admitted ' + new java.text.SimpleDateFormat('dd MMM yyyy').format(admissionDates[pid]) : '' }</span>
                                 </div>
                                 <label class="ph-patient-status">Status
                                     <select name="priority_${ pid }" class="ph-status-select">
@@ -227,7 +305,7 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
                                 <button type="button" class="ph-btn-ghost ph-sbar-why" data-name="${ attr(patient.personName.fullName) }" onclick="explainSbar(${ pid }, this.getAttribute('data-name'))" title="Show which records were used for the SBAR text and why others were not">Why?</button>
                                 <% } %>
                                 <input type="hidden" name="sbarCleared_${ pid }" id="sbarCleared_${ pid }" value=""/>
-                                <a class="ph-patient-remove" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, removePatientId: pid]) }" title="Remove from worklist">Remove</a>
+                                <a class="ph-patient-remove" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays, removePatientId: pid]) }" title="Remove from worklist">Remove</a>
                             </div>
 
                             <div class="ph-sbar-inputs">
@@ -286,6 +364,316 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
     // No backslash escapes in this block: the Groovy page template would turn them into raw
     // characters (e.g. a real line break inside a string) and break the whole script.
     var NL = String.fromCharCode(10);
+
+    var PICKER_KEY = ${ draftStorageKey ? "'" + attr(draftStorageKey) + "_picker'" : 'null' };
+    var cartOrder = [];      // patient ids in the order they were added, like a shopping cart
+    var cartUnticked = [];   // ids the provider removed, so a reload does not tick them again
+    var JUST_ADDED = ${ binding.hasVariable('justAddedPatientId') && justAddedPatientId != null ? "'" + justAddedPatientId + "'" : 'null' };
+
+    function pickerBoxes() { return document.querySelectorAll('input.pickerSelection'); }
+
+    function pickerBox(id) { return document.querySelector('input.pickerSelection[value="' + id + '"]'); }
+
+    function savePickerTicks() {
+        if (!PICKER_KEY) return;
+        try { sessionStorage.setItem(PICKER_KEY, JSON.stringify({ t: cartOrder, u: cartUnticked })); } catch (e) {}
+    }
+
+    function removeFrom(list, id) { var i = list.indexOf(id); if (i >= 0) list.splice(i, 1); }
+
+    function onPickerTick(box, skipRender) {
+        removeFrom(cartOrder, box.value);
+        removeFrom(cartUnticked, box.value);
+        if (box.checked) cartOrder.push(box.value); else cartUnticked.push(box.value);
+        if (!skipRender) renderCart();
+    }
+
+    function removeFromCart(id) {
+        var box = pickerBox(id);
+        if (box) { box.checked = false; onPickerTick(box); }
+    }
+
+    function renderCart() {
+        var items = document.getElementById('cartItems');
+        if (!items) return;
+        while (items.firstChild) items.removeChild(items.firstChild);
+        for (var i = 0; i < cartOrder.length; i++) {
+            var box = pickerBox(cartOrder[i]);
+            if (!box) continue;
+            var card = box.parentNode;
+            var li = document.createElement('li');
+            li.className = 'ph-cart-item';
+            var text = document.createElement('span');
+            text.className = 'ph-cart-text';
+            var idLine = document.createElement('strong');
+            idLine.textContent = card.getAttribute('data-identifier');
+            var nameLine = document.createElement('span');
+            nameLine.textContent = card.getAttribute('data-name');
+            text.appendChild(idLine);
+            text.appendChild(nameLine);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'ph-cart-remove';
+            remove.title = 'Remove from list';
+            remove.setAttribute('aria-label', 'Remove ' + card.getAttribute('data-name') + ' from list');
+            remove.textContent = String.fromCharCode(215);
+            remove.setAttribute('data-id', cartOrder[i]);
+            remove.onclick = function() { removeFromCart(this.getAttribute('data-id')); };
+            li.appendChild(text);
+            li.appendChild(remove);
+            items.appendChild(li);
+        }
+        var boxes = pickerBoxes();
+        for (var j = 0; j < boxes.length; j++)
+            if (boxes[j].checked) boxes[j].parentNode.classList.add('is-selected'); else boxes[j].parentNode.classList.remove('is-selected');
+        var count = cartOrder.length;
+        document.getElementById('pickerCount').textContent = count;
+        document.getElementById('cartEmpty').style.display = count ? 'none' : '';
+        document.getElementById('cartClear').style.display = count ? '' : 'none';
+        var confirm = document.getElementById('cartConfirm');
+        confirm.disabled = !count;
+        confirm.value = count ? 'Confirm ' + count + ' patient(s) and fill SBAR' : 'Confirm list and fill SBAR';
+        savePickerTicks();
+    }
+
+    function filterPicker(text) {
+        var q = (text || '').toLowerCase().trim(), boxes = pickerBoxes(), shown = 0;
+        for (var i = 0; i < boxes.length; i++) {
+            var card = boxes[i].parentNode;
+            var match = !q || card.getAttribute('data-patient-search').indexOf(q) >= 0;
+            card.style.display = match ? '' : 'none';
+            if (match) shown++;
+        }
+        var none = document.getElementById('pickerNoMatch');
+        if (none) none.style.display = shown ? 'none' : '';
+    }
+
+    function setPickerTicks(checked) {
+        var boxes = pickerBoxes();
+        for (var i = 0; i < boxes.length; i++)
+            if (boxes[i].checked !== checked && (!checked || boxes[i].parentNode.style.display !== 'none')) {
+                boxes[i].checked = checked;
+                onPickerTick(boxes[i], true);
+            }
+        renderCart();
+    }
+
+    function confirmHandoverList() {
+        if (!cartOrder.length) { alert('Tick at least one patient to hand over.'); return false; }
+        try { if (PICKER_KEY) sessionStorage.removeItem(PICKER_KEY); } catch (e) {}
+        return true;
+    }
+
+    (function initPicker() {
+        if (!document.getElementById('handoverPickerForm')) return;
+        // Ticks made before leaving the page (e.g. to add a patient) come back; patients new to the
+        // page keep the server default (manually added ones are ticked).
+        var saved = null;
+        try { saved = PICKER_KEY ? JSON.parse(sessionStorage.getItem(PICKER_KEY) || 'null') : null; } catch (e) {}
+        var boxes = pickerBoxes();
+        if (saved && saved.t && saved.u) {
+            cartUnticked = saved.u;
+            for (var i = 0; i < boxes.length; i++) {
+                if (saved.u.indexOf(boxes[i].value) >= 0) boxes[i].checked = false;
+                if (saved.t.indexOf(boxes[i].value) >= 0) boxes[i].checked = true;
+            }
+            for (var k = 0; k < saved.t.length; k++) {
+                var b = pickerBox(saved.t[k]);
+                if (b && b.checked) cartOrder.push(saved.t[k]);
+            }
+        }
+        for (var j = 0; j < boxes.length; j++)
+            if (boxes[j].checked && cartOrder.indexOf(boxes[j].value) < 0) cartOrder.push(boxes[j].value);
+        // A patient just added with + Add patient always lands in the list, even if removed before.
+        var added = JUST_ADDED ? pickerBox(JUST_ADDED) : null;
+        if (added) { added.checked = true; onPickerTick(added, true); }
+        renderCart();
+    })();
+
+    /* ------------------------------------------------------------------ */
+    /* Ward flash report: one-line summary above the worklist and a side   */
+    /* panel to type the counts. Saved on its own (AJAX), never part of    */
+    /* the handover form, so it cannot block or reset a handover.          */
+    /* ------------------------------------------------------------------ */
+    var FLASH_TEMPLATES = ${ binding.hasVariable('flashTemplatesJson') && flashTemplatesJson ? flashTemplatesJson : '[]' };
+    var flashState = ${ binding.hasVariable('flashStateJson') && flashStateJson ? flashStateJson : 'null' };
+    var flashLoadUrl = '${ ui.actionLink("patienthandover", "flashReport", "load") }';
+    var flashSaveUrl = '${ ui.actionLink("patienthandover", "flashReport", "save") }';
+    var flashDirty = false;
+
+    function flashTemplate(code) {
+        for (var i = 0; i < FLASH_TEMPLATES.length; i++) if (FLASH_TEMPLATES[i].code === code) return FLASH_TEMPLATES[i];
+        return null;
+    }
+
+    function renderFlashStrip() {
+        var items = document.getElementById('flashStripItems');
+        if (!items || !flashState) return;
+        while (items.firstChild) items.removeChild(items.firstChild);
+        var t = flashTemplate(flashState.service);
+        var title = document.createElement('span');
+        title.className = 'ph-flash-strip-title';
+        title.textContent = t ? t.label : 'Flash report';
+        items.appendChild(title);
+        var filled = 0;
+        if (t) {
+            for (var i = 0; i < t.fields.length; i++) {
+                var v = flashState.values[t.fields[i].key];
+                if (v === undefined || v === '') continue;
+                filled++;
+                var chip = document.createElement('span');
+                chip.className = 'ph-flash-strip-item';
+                chip.appendChild(document.createTextNode(t.fields[i].label + ' '));
+                var b = document.createElement('strong');
+                b.textContent = v;
+                chip.appendChild(b);
+                items.appendChild(chip);
+            }
+        }
+        var status = document.createElement('span');
+        var total = t ? t.fields.length : 0;
+        status.className = 'ph-flash-strip-status' + (t && filled === total ? ' is-complete' : '');
+        status.textContent = (!t ? 'not started' : (filled === total ? 'complete' : filled + '/' + total + ' filled'))
+            + ' · ' + (flashState.shift === 'NIGHT' ? 'Night' : 'Day') + ' shift ' + flashState.date;
+        items.appendChild(status);
+        document.getElementById('flashStripButton').textContent = filled ? 'Edit flash report' : 'Fill flash report';
+    }
+
+    function renderFlashFields() {
+        var box = document.getElementById('flashFields');
+        var current = collectFlashValues();
+        for (var k in current) if (current.hasOwnProperty(k)) flashState.values[k] = current[k];
+        while (box.firstChild) box.removeChild(box.firstChild);
+        var t = flashTemplate(document.getElementById('flashService').value);
+        if (!t) {
+            var p = document.createElement('p');
+            p.className = 'ph-hint';
+            p.textContent = 'Choose the service of this ward to see its fields.';
+            box.appendChild(p);
+            return;
+        }
+        for (var i = 0; i < t.fields.length; i++) {
+            var f = t.fields[i];
+            var label = document.createElement('label');
+            label.className = 'ph-flash-field' + (f.type === 'text' ? ' is-text' : '');
+            var span = document.createElement('span');
+            span.textContent = f.label;
+            var input = document.createElement('input');
+            input.name = 'v_' + f.key;
+            input.setAttribute('data-key', f.key);
+            if (f.type === 'number') { input.type = 'number'; input.min = '0'; input.step = '1'; input.inputMode = 'numeric'; }
+            else { input.type = 'text'; input.maxLength = 200; input.placeholder = ''; }
+            var v = flashState.values[f.key];
+            input.value = v === undefined ? '' : v;
+            input.oninput = function() { flashDirty = true; setFlashStatus('Not saved yet'); };
+            label.appendChild(span);
+            label.appendChild(input);
+            box.appendChild(label);
+        }
+    }
+
+    function collectFlashValues() {
+        var values = {};
+        var inputs = document.querySelectorAll('#flashFields input[data-key]');
+        for (var i = 0; i < inputs.length; i++) values[inputs[i].getAttribute('data-key')] = inputs[i].value.trim();
+        return values;
+    }
+
+    function setFlashStatus(text) { var s = document.getElementById('flashStatus'); if (s) s.textContent = text || ''; }
+
+    function applyFlashState(state) {
+        flashState = state;
+        if (!flashState.values) flashState.values = {};
+        document.getElementById('flashDate').value = state.date;
+        document.getElementById('flashShift').value = state.shift;
+        document.getElementById('flashService').value = state.service || '';
+        var box = document.getElementById('flashFields');
+        while (box.firstChild) box.removeChild(box.firstChild);
+        renderFlashFields();
+        flashDirty = false;
+        setFlashStatus(state.saved || 'Not saved yet');
+        renderFlashStrip();
+    }
+
+    function flashRequest(url, body, done) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8');
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== 4) return;
+            var result = null;
+            try { result = JSON.parse(xhr.responseText); } catch (e) {}
+            if (!result) { setFlashStatus('Could not reach the server. Your entries are still here; try again.'); return; }
+            if (result.error) { setFlashStatus(result.error); return; }
+            done(JSON.parse(result.state));
+        };
+        xhr.send(body);
+    }
+
+    function loadFlashReport() {
+        if (flashDirty && !confirm('Discard the flash report values you have not saved?')) return;
+        setFlashStatus('Loading...');
+        flashRequest(flashLoadUrl, 'date=' + encodeURIComponent(document.getElementById('flashDate').value)
+            + '&shift=' + encodeURIComponent(document.getElementById('flashShift').value), applyFlashState);
+    }
+
+    function saveFlashReport() {
+        var service = document.getElementById('flashService').value;
+        if (!service) { setFlashStatus('Choose the service of this ward.'); return; }
+        var body = 'date=' + encodeURIComponent(document.getElementById('flashDate').value)
+            + '&shift=' + encodeURIComponent(document.getElementById('flashShift').value)
+            + '&service=' + encodeURIComponent(service);
+        var values = collectFlashValues();
+        for (var k in values) if (values.hasOwnProperty(k)) body += '&v_' + encodeURIComponent(k) + '=' + encodeURIComponent(values[k]);
+        setFlashStatus('Saving...');
+        flashRequest(flashSaveUrl, body, applyFlashState);
+    }
+
+    /** Sends the flash panel with the handover: which report to attach, plus unsaved edits. */
+    function addFlashToHandover(form) {
+        if (!flashState || !document.getElementById('flashPanel')) return;
+        var old = form.querySelectorAll('input[data-flash]');
+        for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+        var add = function(name, value) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            input.setAttribute('data-flash', 'true');
+            form.appendChild(input);
+        };
+        add('flash_date', document.getElementById('flashDate').value);
+        add('flash_shift', document.getElementById('flashShift').value);
+        add('flash_service', document.getElementById('flashService').value);
+        add('flash_dirty', flashDirty ? 'true' : 'false');
+        var values = collectFlashValues();
+        for (var k in values) if (values.hasOwnProperty(k)) add('flash_v_' + k, values[k]);
+    }
+
+    function openFlashPanel() {
+        var panel = document.getElementById('flashPanel');
+        if (panel.show) panel.show(); else panel.setAttribute('open', 'open');
+        var first = document.querySelector('#flashFields input');
+        if (first) first.focus();
+    }
+
+    function closeFlashPanel() {
+        if (flashDirty && !confirm('Close without saving the flash report?')) return;
+        var panel = document.getElementById('flashPanel');
+        if (panel.close) panel.close(); else panel.removeAttribute('open');
+    }
+
+    (function initFlash() {
+        if (!flashState || !document.getElementById('flashPanel')) return;
+        var select = document.getElementById('flashService');
+        for (var i = 0; i < FLASH_TEMPLATES.length; i++) {
+            var o = document.createElement('option');
+            o.value = FLASH_TEMPLATES[i].code;
+            o.textContent = FLASH_TEMPLATES[i].label;
+            select.appendChild(o);
+        }
+        applyFlashState(flashState);
+    })();
 
     function updateTaskCount(patientId) {
         var fields = document.getElementsByName('taskDescription_' + patientId);
@@ -392,7 +780,7 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
         }
         if (!confirm('Remove ' + selected.length + ' selected patient(s) from this worklist?')) return;
         saveHandoverDraft();
-        var url = '${ ui.pageLink("patienthandover", "locationHandover") }?careSetting=${ ui.urlEncode(careSetting ?: "") }&admittedFrom=${ ui.urlEncode(admittedFrom ?: "") }&admittedTo=${ ui.urlEncode(admittedTo ?: "") }';
+        var url = '${ ui.pageLink("patienthandover", "locationHandover") }?careSetting=${ ui.urlEncode(careSetting ?: "") }&admittedFrom=${ ui.urlEncode(admittedFrom ?: "") }&admittedTo=${ ui.urlEncode(admittedTo ?: "") }&recentDays=${ recentDays }';
         for (var i = 0; i < selected.length; i++) url += '&removePatientIds=' + encodeURIComponent(selected[i].value);
         window.location.href = url;
     }
@@ -473,6 +861,7 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
                 + (unreviewed ? NL + NL + unreviewed + ' patient(s) still contain text filled in from records that you have not edited. Make sure it is correct.' : '')
                 + NL + NL + 'Submit this handover as one transaction?');
         if (confirmed) {
+            addFlashToHandover(form);
             saveLocalDraft();
             // The dashboard removes the draft on success; stop autosave so it is not recreated.
             handoverSubmitting = true;
@@ -847,8 +1236,9 @@ function removePatientTeamRow(button){var row=button.parentNode,box=row.parentNo
     })();
     </script>
 </div>
-<% if (viewAllPatients) { %>
-<div class="ph-page"><a class="ph-page-link" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, worklistQuery: worklistQuery]) }">Show paginated patients</a></div>
+<% if (pickerMode || patients == null || patients.isEmpty()) { %>
+<% } else if (viewAllPatients) { %>
+<div class="ph-page"><a class="ph-page-link" href="${ ui.pageLink('patienthandover', 'locationHandover', [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays, worklistQuery: worklistQuery]) }">Show paginated patients</a></div>
 <% } else { %>
 <div class="ph-page">
 ${ ui.includeFragment("patienthandover", "pagination", [
@@ -857,7 +1247,7 @@ ${ ui.includeFragment("patienthandover", "pagination", [
  totalPages: binding.hasVariable('patientTotalPages') ? patientTotalPages : 1,
  totalItems: binding.hasVariable('patientTotalItems') ? patientTotalItems : 0,
  itemLabel: 'patient',
- parameters: [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, worklistQuery: worklistQuery]
+ parameters: [careSetting: careSetting, admittedFrom: admittedFrom, admittedTo: admittedTo, recentDays: recentDays, worklistQuery: worklistQuery]
 ]) }
 </div>
 <% } %>

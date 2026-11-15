@@ -1,6 +1,7 @@
 package org.openmrs.module.patienthandover.api.impl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Locale;
@@ -200,6 +201,400 @@ public class PatienthandoverServiceImpl extends BaseOpenmrsService implements Pa
 		return dao.getPatientHandoversByPatient(patient);
 	}
 	
+	// ------------------------------------------------------------------ administration
+	
+	private org.openmrs.module.patienthandover.api.dao.AdminDao adminDao() {
+		return Context.getRegisteredComponent("patienthandover.AdminDao",
+		    org.openmrs.module.patienthandover.api.dao.AdminDao.class);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public Map<String, long[]> getAdminCounts() {
+		return adminDao().counts();
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public Object[] getAdminRecords(org.openmrs.module.patienthandover.admin.AdminQuery query) {
+		return adminDao().findRecords(query);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public org.openmrs.module.patienthandover.admin.AdminRecord getAdminRecord(String type, String key) {
+		return adminDao().describe(type, key);
+	}
+	
+	/** The rows behind a record: all rows of a patient batch, else the one record. */
+	private List<Object> adminRows(String type, String key) {
+		List<Object> rows = new ArrayList<Object>();
+		if ("PATIENT".equals(type))
+			rows.addAll(adminDao().patientRows(key));
+		else {
+			Object row = adminDao().load(type, key);
+			if (row != null)
+				rows.add(row);
+		}
+		if (rows.isEmpty())
+			throw new APIException("Record not found.");
+		return rows;
+	}
+	
+	private void adminAudit(String eventType, String type, String key, String details) {
+		PatientHandoverAuditEvent event = new PatientHandoverAuditEvent();
+		event.setUuid(java.util.UUID.randomUUID().toString());
+		event.setEventType(eventType);
+		event.setBatchKey(type + ":" + key);
+		event.setUser(Context.getAuthenticatedUser());
+		event.setLocation(Context.getUserContext() == null ? null : Context.getUserContext().getLocation());
+		event.setEventDate(new Date());
+		event.setSuccessful(true);
+		event.setDetails(details == null ? null : details.substring(0, Math.min(1000, details.length())));
+		dao.saveAuditEvent(event);
+	}
+	
+	@Override
+	@Transactional
+	public void updateAdminRecord(String type, String key, String shift, Integer receivingProviderId, String status,
+	        String reason) {
+		if (reason == null || reason.trim().isEmpty())
+			throw new APIException("Give a reason for the change.");
+		org.openmrs.Provider provider = null;
+		if (receivingProviderId != null) {
+			provider = Context.getProviderService().getProvider(receivingProviderId);
+			if (provider == null)
+				throw new APIException("Receiving provider not found.");
+		}
+		if (status != null && !Arrays.asList("PENDING", "RECEIVED", "CANCELLED").contains(status))
+			throw new APIException("Unknown status " + status);
+		org.openmrs.User me = Context.getAuthenticatedUser();
+		Date now = new Date();
+		StringBuilder changes = new StringBuilder();
+		for (Object row : adminRows(type, key)) {
+			if (row instanceof PatientHandover) {
+				PatientHandover h = (PatientHandover) row;
+				if (shift != null && !shift.equals(h.getShift()))
+					h.setShift(shift);
+				if (provider != null)
+					h.setReceivingProvider(provider);
+				if (status != null) {
+					h.setCancelled("CANCELLED".equals(status));
+					h.setAcknowledged("RECEIVED".equals(status));
+					if ("CANCELLED".equals(status) && h.getDateCancelled() == null) {
+						h.setDateCancelled(now);
+						h.setCancelledBy(me);
+						h.setCancellationReason(reason);
+					}
+					if ("RECEIVED".equals(status) && h.getDateAcknowledged() == null) {
+						h.setDateAcknowledged(now);
+						h.setAcknowledgedBy(me);
+					}
+					if ("PENDING".equals(status)) {
+						h.setDateCancelled(null);
+						h.setCancelledBy(null);
+						h.setCancellationReason(null);
+						h.setDateAcknowledged(null);
+						h.setAcknowledgedBy(null);
+					}
+				}
+			} else if (row instanceof PharmacyHandover) {
+				PharmacyHandover h = (PharmacyHandover) row;
+				if (shift != null)
+					h.setShift(shift);
+				if (provider != null)
+					h.setReceivingProvider(provider);
+				if (status != null) {
+					h.setAcknowledged("RECEIVED".equals(status));
+					h.setDateAcknowledged("RECEIVED".equals(status) ? (h.getDateAcknowledged() == null ? now : h
+					        .getDateAcknowledged()) : null);
+					h.setAcknowledgedBy("RECEIVED".equals(status) ? (h.getAcknowledgedBy() == null ? me : h
+					        .getAcknowledgedBy()) : null);
+					h.setDateCancelled("CANCELLED".equals(status) ? now : null);
+					h.setCancelledBy("CANCELLED".equals(status) ? me : null);
+					h.setCancellationReason("CANCELLED".equals(status) ? reason : null);
+				}
+			} else if (row instanceof EmergencyTrolleyHandover) {
+				EmergencyTrolleyHandover h = (EmergencyTrolleyHandover) row;
+				if (shift != null)
+					h.setShift(shift);
+				if (provider != null)
+					h.setReceivingProvider(provider);
+				if (status != null) {
+					h.setStatus(status);
+					h.setDateReceived("RECEIVED".equals(status) ? (h.getDateReceived() == null ? now : h.getDateReceived())
+					        : null);
+					h.setReceivedBy("RECEIVED".equals(status) ? (h.getReceivedBy() == null ? me : h.getReceivedBy()) : null);
+					h.setDateCancelled("CANCELLED".equals(status) ? now : null);
+					h.setCancelledBy("CANCELLED".equals(status) ? me : null);
+					h.setCancellationReason("CANCELLED".equals(status) ? reason : null);
+				}
+			} else if (row instanceof EquipmentHandover) {
+				EquipmentHandover h = (EquipmentHandover) row;
+				if (shift != null)
+					h.setShift(shift);
+				if (status != null) {
+					h.setStatus(status);
+					h.setDateReceived("RECEIVED".equals(status) ? (h.getDateReceived() == null ? now : h.getDateReceived())
+					        : null);
+					h.setReceivedBy("RECEIVED".equals(status) ? (h.getReceivedBy() == null ? me : h.getReceivedBy()) : null);
+				}
+			} else if (row instanceof LaboratoryHandover) {
+				LaboratoryHandover h = (LaboratoryHandover) row;
+				if (shift != null)
+					h.setShift(shift);
+				if (status != null) {
+					h.setStatus(status);
+					h.setDateReceived("RECEIVED".equals(status) ? (h.getDateReceived() == null ? now : h.getDateReceived())
+					        : null);
+					h.setReceivedBy("RECEIVED".equals(status) ? (h.getReceivedBy() == null ? me : h.getReceivedBy()) : null);
+				}
+			} else if (row instanceof org.openmrs.module.patienthandover.domain.FlashReport) {
+				org.openmrs.module.patienthandover.domain.FlashReport f = (org.openmrs.module.patienthandover.domain.FlashReport) row;
+				if (shift != null)
+					f.setShift(shift);
+			}
+			org.openmrs.BaseOpenmrsData data = (org.openmrs.BaseOpenmrsData) row;
+			data.setChangedBy(me);
+			data.setDateChanged(now);
+			adminDao().save(row);
+		}
+		if (shift != null)
+			changes.append("shift=").append(shift).append("; ");
+		if (provider != null)
+			changes.append("receiver=").append(provider.getName() != null ? provider.getName() : provider.getProviderId())
+			        .append("; ");
+		if (status != null)
+			changes.append("status=").append(status).append("; ");
+		adminAudit("ADMIN_EDIT", type, key, changes + "reason: " + reason.trim());
+	}
+	
+	@Override
+	@Transactional
+	public void voidAdminRecord(String type, String key, String reason) {
+		if (reason == null || reason.trim().isEmpty())
+			throw new APIException("Give a reason for voiding.");
+		org.openmrs.User me = Context.getAuthenticatedUser();
+		Date now = new Date();
+		for (Object row : adminRows(type, key)) {
+			org.openmrs.BaseOpenmrsData data = (org.openmrs.BaseOpenmrsData) row;
+			data.setVoided(true);
+			data.setVoidedBy(me);
+			data.setDateVoided(now);
+			data.setVoidReason(reason.trim().substring(0, Math.min(255, reason.trim().length())));
+			adminDao().save(row);
+		}
+		adminAudit("ADMIN_VOID", type, key, "reason: " + reason.trim());
+	}
+	
+	@Override
+	@Transactional
+	public void restoreAdminRecord(String type, String key) {
+		for (Object row : adminRows(type, key)) {
+			org.openmrs.BaseOpenmrsData data = (org.openmrs.BaseOpenmrsData) row;
+			data.setVoided(false);
+			data.setVoidedBy(null);
+			data.setDateVoided(null);
+			data.setVoidReason(null);
+			adminDao().save(row);
+		}
+		adminAudit("ADMIN_RESTORE", type, key, null);
+	}
+	
+	@Override
+	@Transactional
+	public int purgeAdminRecord(String type, String key) {
+		org.openmrs.module.patienthandover.admin.AdminRecord record = adminDao().describe(type, key);
+		int removed;
+		try {
+			removed = adminDao().purge(type, key);
+		}
+		catch (IllegalStateException e) {
+			throw new APIException(e.getMessage());
+		}
+		adminAudit("ADMIN_PURGE", type, key, record == null ? null : record.reference + ", " + record.items
+		        + " item(s), voided because: " + record.voidReason);
+		return removed;
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public List<Map<String, Object>> getAllHandoverDrafts() {
+		return adminDao().drafts();
+	}
+	
+	@Override
+	@Transactional
+	public void deleteHandoverDraft(String uuid) {
+		org.openmrs.module.patienthandover.domain.PatientHandoverDraft draft = adminDao().draft(uuid);
+		if (draft != null) {
+			adminDao().delete(draft);
+			adminAudit("ADMIN_DRAFT_DELETE", "DRAFT", uuid, "user "
+			        + (draft.getUser() == null ? "?" : draft.getUser().getUsername()));
+		}
+	}
+	
+	@Override
+	@Transactional
+	public int deleteHandoverDraftsOlderThan(Date cutoff) {
+		int removed = adminDao().deleteDraftsOlderThan(cutoff);
+		adminAudit("ADMIN_DRAFT_DELETE", "DRAFT", "older-than", removed + " draft(s) older than " + cutoff);
+		return removed;
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public long countHandoverDraftsOlderThan(Date cutoff) {
+		return adminDao().countDraftsOlderThan(cutoff);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public Object[] getAuditEvents(String eventType, Date from, Date to, int first, int max) {
+		return adminDao().auditEvents(eventType, from, to, first, max);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public List<String> getAuditEventTypes() {
+		return adminDao().auditEventTypes();
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public boolean isTableReadable(String table) {
+		return adminDao().tableReadable(table);
+	}
+	
+	static final String GP_LAB_CATEGORIES = "laboratorymanagement.labExamCategory";
+	
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Integer, Integer> getOrderedLabTests(Date since) {
+		Integer orderType;
+		try {
+			orderType = Integer.valueOf(Context.getAdministrationService().getGlobalProperty(GP_LAB_ORDER_TYPE, "").trim());
+		}
+		catch (NumberFormatException e) {
+			return new java.util.LinkedHashMap<Integer, Integer>();
+		}
+		return Context.getRegisteredComponent("patienthandover.LabReportDao",
+		    org.openmrs.module.patienthandover.api.dao.LabReportDao.class).getOrderedTests(orderType, since);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public org.openmrs.module.patienthandover.lab.LabReportData getLabReportData(Date from, Date to,
+	        List<Integer> locationIds) {
+		org.openmrs.module.patienthandover.lab.LabReportData data = new org.openmrs.module.patienthandover.lab.LabReportData();
+		Integer orderType = null;
+		try {
+			orderType = Integer.valueOf(Context.getAdministrationService().getGlobalProperty(GP_LAB_ORDER_TYPE, "").trim());
+		}
+		catch (NumberFormatException e) {
+			log.warn("Lab reports: " + GP_LAB_ORDER_TYPE + " is not set");
+			return data;
+		}
+		org.openmrs.module.patienthandover.api.dao.LabReportDao labDao = Context.getRegisteredComponent(
+		    "patienthandover.LabReportDao", org.openmrs.module.patienthandover.api.dao.LabReportDao.class);
+		Map<Integer, org.openmrs.module.patienthandover.lab.LabReportData.Order> orders = labDao.getOrders(orderType,
+		    locationIds, from, to);
+		labDao.addResults(orders);
+		data.orders.addAll(orders.values());
+		
+		java.util.Set<Integer> concepts = new java.util.HashSet<Integer>();
+		java.util.Set<Integer> answers = new java.util.HashSet<Integer>();
+		java.util.Set<Integer> numericConcepts = new java.util.HashSet<Integer>();
+		java.util.Set<Integer> patientIds = new java.util.LinkedHashSet<Integer>();
+		java.util.Set<Integer> users = new java.util.HashSet<Integer>();
+		java.util.Set<Integer> wards = new java.util.HashSet<Integer>();
+		for (org.openmrs.module.patienthandover.lab.LabReportData.Order o : data.orders) {
+			concepts.add(o.testConceptId);
+			patientIds.add(o.patientId);
+			wards.add(o.wardId);
+			users.add(o.cancelledBy);
+			for (org.openmrs.module.patienthandover.lab.LabReportData.Result r : o.results) {
+				concepts.add(r.conceptId);
+				users.add(r.creatorId);
+				if (r.codedId != null)
+					answers.add(r.codedId);
+				if (r.numeric != null)
+					numericConcepts.add(r.conceptId);
+			}
+		}
+		if (!numericConcepts.isEmpty())
+			data.ranges.putAll(labDao.getRanges(numericConcepts));
+		
+		List<Integer> departments = new ArrayList<Integer>();
+		for (String id : Context.getAdministrationService().getGlobalProperty(GP_LAB_CATEGORIES, "").split(","))
+			try {
+				departments.add(Integer.valueOf(id.trim()));
+			}
+			catch (NumberFormatException ignored) {}
+		Map<Integer, Integer> members = labDao.getDepartmentMembers(departments);
+		concepts.addAll(departments);
+		concepts.addAll(answers);
+		
+		// Names in bulk (a few queries) instead of loading every concept, patient and user one by one.
+		Map<Integer, String[]> names = labDao.getConceptNames(concepts, Context.getLocale().toString());
+		for (Map.Entry<Integer, String[]> name : names.entrySet()) {
+			String display = name.getValue()[0] != null ? name.getValue()[0] : name.getValue()[1];
+			if (display != null)
+				data.conceptNames.put(name.getKey(), display);
+			if (answers.contains(name.getKey())) {
+				String english = name.getValue()[1] != null ? name.getValue()[1] : display;
+				data.answerKeys.put(name.getKey(), english == null ? "" : english.toUpperCase(Locale.ENGLISH));
+			}
+		}
+		for (Map.Entry<Integer, Integer> member : members.entrySet()) {
+			String department = data.conceptNames.get(member.getValue());
+			if (department != null)
+				data.departments.put(member.getKey(), department);
+		}
+		for (Integer id : wards) {
+			Location location = id == null ? null : Context.getLocationService().getLocation(id);
+			if (location != null)
+				data.wardNames.put(id, location.getName());
+		}
+		data.patients.putAll(labDao.getPatientLabels(patientIds));
+		data.userNames.putAll(labDao.getUserNames(users));
+		return data;
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public org.openmrs.module.patienthandover.domain.FlashReport getFlashReport(Location location, Date reportDate,
+	        String shift) {
+		if (location == null || reportDate == null || shift == null)
+			return null;
+		return dao.getFlashReport(location, reportDate, shift);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public org.openmrs.module.patienthandover.domain.FlashReport getLatestFlashReport(Location location) {
+		return location == null ? null : dao.getLatestFlashReport(location);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public org.openmrs.module.patienthandover.domain.FlashReport getFlashReportByBatch(String batchUuid) {
+		return batchUuid == null || batchUuid.trim().isEmpty() ? null : dao.getFlashReportByBatch(batchUuid);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public List<org.openmrs.module.patienthandover.domain.FlashReport> getFlashReports(Date reportDate) {
+		return dao.getFlashReports(reportDate);
+	}
+	
+	@Override
+	@Transactional
+	public org.openmrs.module.patienthandover.domain.FlashReport saveFlashReport(
+	        org.openmrs.module.patienthandover.domain.FlashReport report) {
+		return dao.saveFlashReport(report);
+	}
+	
 	@Override
 	@Transactional(readOnly = true)
 	public PatientHandoverDraft getPatientHandoverDraft(User user, Location location, String careSetting) {
@@ -239,6 +634,13 @@ public class PatienthandoverServiceImpl extends BaseOpenmrsService implements Pa
 	@Override
 	@Transactional(readOnly = true)
 	public Map<Integer, Map<String, SbarSuggestionBuilder.Suggestion>> getSbarSuggestions(List<Patient> patients) {
+		return getSbarSuggestions(patients, null);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Integer, Map<String, SbarSuggestionBuilder.Suggestion>> getSbarSuggestions(List<Patient> patients,
+	        java.util.Collection<Integer> anyTimePatientIds) {
 		Map<Integer, Map<String, SbarSuggestionBuilder.Suggestion>> none = new HashMap<Integer, Map<String, SbarSuggestionBuilder.Suggestion>>();
 		if (patients == null || patients.isEmpty())
 			return none;
@@ -258,7 +660,16 @@ public class PatienthandoverServiceImpl extends BaseOpenmrsService implements Pa
 				patientIds.add(patient.getPatientId());
 		// Only values created after the current admission (start of the active visit) are used. Patients
 		// without an active visit fall back to the optional maximum age.
-		Map<Integer, Date> admissions = admissionTimes(patientIds);
+		Map<Integer, Date> realAdmissions = admissionTimes(patientIds);
+		// Patients in anyTimePatientIds use their latest values whatever the admission (only the
+		// optional maximum age applies); the source then says "Recent records".
+		Map<Integer, Date> admissions = new HashMap<Integer, Date>(realAdmissions);
+		Map<Integer, Date> sourceAdmissions = new HashMap<Integer, Date>(realAdmissions);
+		if (anyTimePatientIds != null)
+			for (Integer id : anyTimePatientIds) {
+				admissions.put(id, new Date(0));
+				sourceAdmissions.remove(id);
+			}
 		
 		// concept -> {field, position * 1000, alternative}. Positions are comma-separated; alternatives of
 		// one position are joined with "|" and compete for a single line. ABNORMAL_LABS marks where
@@ -343,7 +754,7 @@ public class PatienthandoverServiceImpl extends BaseOpenmrsService implements Pa
 			    new SbarSuggestionBuilder.PreviousText(h.getRecommendation(), h.getDateCreated()));
 			previous.put(patientId, fields);
 		}
-		return new SbarSuggestionBuilder().build(observations, previous, admissions);
+		return new SbarSuggestionBuilder().build(observations, previous, sourceAdmissions);
 	}
 	
 	static final String GP_ADMISSION_ENCOUNTER_TYPES = "patienthandover.sbar.admissionEncounterTypes";
@@ -822,6 +1233,36 @@ public class PatienthandoverServiceImpl extends BaseOpenmrsService implements Pa
 	@Transactional(readOnly = true)
 	public List<Integer> getActivePatientIdsByEncounterLocations(List<Integer> locationIds, Date from, Date toExclusive) {
 		return dao.getActivePatientIdsByEncounterLocations(locationIds, from, toExclusive);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public List<Integer> getActivePatientIdsWithRecentEncounters(List<Integer> locationIds, Date encounterSince,
+	        Date admittedFrom, Date admittedBefore) throws APIException {
+		return dao.getActivePatientIdsWithRecentEncounters(locationIds, encounterSince, admittedFrom, admittedBefore);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Integer, Date> getAdmissionDates(List<Integer> patientIds) throws APIException {
+		Map<Integer, Date> result = new HashMap<Integer, Date>();
+		if (patientIds == null || patientIds.isEmpty())
+			return result;
+		long gap = episodeGapMillis();
+		Map<Integer, Date> admissionsByForm = dao.getLatestEncounterDatetimes(patientIds, admissionEncounterTypes());
+		Map<Integer, List<Date>> encounters = dao.getEncounterDatetimes(patientIds, daysAgo(EPISODE_SEARCH_DAYS));
+		for (Integer patientId : patientIds) {
+			Date anchor = admissionAnchor(null, admissionsByForm.get(patientId), encounters.get(patientId), gap);
+			if (anchor != null)
+				result.put(patientId, anchor);
+		}
+		return result;
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public List<Patient> getPatientsByIds(List<Integer> patientIds) throws APIException {
+		return dao.getPatientsByIds(patientIds);
 	}
 	
 	@Override

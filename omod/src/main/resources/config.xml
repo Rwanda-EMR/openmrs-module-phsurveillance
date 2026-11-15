@@ -33,6 +33,7 @@
 			org/openmrs/module/patienthandover/domain/LaboratoryHandover.hbm.xml
 			org/openmrs/module/patienthandover/domain/LaboratoryHandoverItem.hbm.xml
 			org/openmrs/module/patienthandover/domain/PatientHandoverDraft.hbm.xml
+			org/openmrs/module/patienthandover/domain/FlashReport.hbm.xml
 	</mappingFiles>
 	<privilege>
     		<name>Patienthandover Privilege</name>
@@ -45,7 +46,8 @@
 	<privilege><name>Patient Handover: View Reports</name><description>View patient handover audit reports</description></privilege>
 	<privilege><name>Patient Handover: Export Reports</name><description>Export patient handover reports containing clinical information</description></privilege>
 	<privilege><name>Patient Handover: View All Providers</name><description>View handovers assigned to other providers at the current location</description></privilege>
-	<privilege><name>Patient Handover: Manage</name><description>Manage patient handover configuration</description></privilege>
+	<privilege><name>Patient Handover: Manage</name><description>Manage item catalogues (trolley, equipment) and laboratory TAT targets</description></privilege>
+	<privilege><name>Patient Handover: Administer</name><description>Open Handover Administration: edit, void, restore or delete any handover record, change module settings and role privileges, clear drafts, read the audit log</description></privilege>
 	<privilege><name>Patient Handover: Cancel</name><description>Cancel a pending patient or emergency trolley handover with a recorded reason</description></privilege>
 	<privilege><name>Patient Handover: Edit</name><description>Edit an individual patient or trolley item in a pending handover with a recorded reason</description></privilege>
 
@@ -156,6 +158,11 @@
 		<property>patienthandover.overdueHours</property>
 		<defaultValue>2</defaultValue>
 		<description>Hours before a pending handover batch is shown as overdue.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>patienthandover.lab.tatTargets</property>
+		<defaultValue>default=24</defaultValue>
+		<description>Laboratory TAT target per test, counted from lab code generation to result recording. Comma-separated "test concept id=hours", e.g. "default=24, 1015=1, 1019=2"; tests without their own entry use the default.</description>
 	</globalProperty>
 	<globalProperty>
 		<property>patienthandover.laboratoryLocationIds</property>

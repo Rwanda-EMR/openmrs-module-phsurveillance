@@ -104,6 +104,40 @@ public class PatienthandoverDao {
 		return (String) row[0];
 	}
 	
+	public org.openmrs.module.patienthandover.domain.FlashReport getFlashReport(Location location, Date reportDate,
+	        String shift) {
+		return (org.openmrs.module.patienthandover.domain.FlashReport) getSession()
+		        .createCriteria(org.openmrs.module.patienthandover.domain.FlashReport.class)
+		        .add(Restrictions.eq("location", location)).add(Restrictions.eq("reportDate", reportDate))
+		        .add(Restrictions.eq("shift", shift)).add(Restrictions.eq("voided", false)).uniqueResult();
+	}
+	
+	public org.openmrs.module.patienthandover.domain.FlashReport getLatestFlashReport(Location location) {
+		List<?> rows = getSession().createCriteria(org.openmrs.module.patienthandover.domain.FlashReport.class)
+		        .add(Restrictions.eq("location", location)).add(Restrictions.eq("voided", false))
+		        .addOrder(Order.desc("reportDate")).addOrder(Order.desc("id")).setMaxResults(1).list();
+		return rows.isEmpty() ? null : (org.openmrs.module.patienthandover.domain.FlashReport) rows.get(0);
+	}
+	
+	public org.openmrs.module.patienthandover.domain.FlashReport getFlashReportByBatch(String batchUuid) {
+		List<?> rows = getSession().createCriteria(org.openmrs.module.patienthandover.domain.FlashReport.class)
+		        .add(Restrictions.eq("batchUuid", batchUuid)).add(Restrictions.eq("voided", false)).setMaxResults(1).list();
+		return rows.isEmpty() ? null : (org.openmrs.module.patienthandover.domain.FlashReport) rows.get(0);
+	}
+	
+	@SuppressWarnings("unchecked")
+	public List<org.openmrs.module.patienthandover.domain.FlashReport> getFlashReports(Date reportDate) {
+		return getSession().createCriteria(org.openmrs.module.patienthandover.domain.FlashReport.class)
+		        .add(Restrictions.eq("reportDate", reportDate)).add(Restrictions.eq("voided", false))
+		        .addOrder(Order.asc("id")).list();
+	}
+	
+	public org.openmrs.module.patienthandover.domain.FlashReport saveFlashReport(
+	        org.openmrs.module.patienthandover.domain.FlashReport report) {
+		getSession().saveOrUpdate(report);
+		return report;
+	}
+	
 	public PatientHandoverDraft getPatientHandoverDraft(User user, Location location, String careSetting) {
 		return (PatientHandoverDraft) getSession().createCriteria(PatientHandoverDraft.class)
 		        .add(Restrictions.eq("user", user)).add(Restrictions.eq("location", location))
@@ -417,6 +451,83 @@ public class PatienthandoverDao {
 			patientIds.add(value.intValue());
 		}
 		return patientIds;
+	}
+	
+	/**
+	 * Patients currently at the given locations, based on encounters only (visits are ignored
+	 * because patients can leave with a visit still open and come back months later): the patient's
+	 * latest non-voided encounter, anywhere, took place at one of the locations on or after
+	 * {@code encounterSince}. When admission bounds are given, the patient must also have an
+	 * encounter at one of the locations in [admittedFrom, admittedBefore). Most recently seen
+	 * first.
+	 * <p>
+	 * The encounter date predicate lets the database use the encounter_datetime index to narrow the
+	 * candidates to a few days of encounters; the "no newer encounter" and admission probes then
+	 * use the patient_id index on only those candidates instead of scanning every encounter.
+	 */
+	@SuppressWarnings("unchecked")
+	public List<Integer> getActivePatientIdsWithRecentEncounters(List<Integer> locationIds, Date encounterSince,
+	        Date admittedFrom, Date admittedBefore) {
+		if (locationIds == null || locationIds.isEmpty() || encounterSince == null) {
+			return new ArrayList<Integer>();
+		}
+		StringBuilder sql = new StringBuilder("select e.patient_id from encounter e ")
+		        .append("inner join patient p on p.patient_id = e.patient_id and p.voided = 0 ")
+		        .append("where e.voided = 0 and e.encounter_datetime >= :encounterSince ")
+		        .append("and e.location_id in (:locationIds) ")
+		        // latest encounter of the patient: a newer one would also be recent, so this stays small
+		        .append("and not exists (select 1 from encounter newer where newer.patient_id = e.patient_id ")
+		        .append("        and newer.voided = 0 and (newer.encounter_datetime > e.encounter_datetime ")
+		        .append("             or (newer.encounter_datetime = e.encounter_datetime ")
+		        .append("                 and newer.encounter_id > e.encounter_id))) ");
+		if (admittedFrom != null || admittedBefore != null) {
+			sql.append("and exists (select 1 from encounter adm where adm.patient_id = e.patient_id ").append(
+			    "        and adm.voided = 0 and adm.location_id in (:locationIds) ");
+			if (admittedFrom != null)
+				sql.append("and adm.encounter_datetime >= :admittedFrom ");
+			if (admittedBefore != null)
+				sql.append("and adm.encounter_datetime < :admittedBefore ");
+			sql.append(") ");
+		}
+		sql.append("group by e.patient_id order by max(e.encounter_datetime) desc");
+		SQLQuery query = getSession().createSQLQuery(sql.toString());
+		query.setParameterList("locationIds", locationIds);
+		query.setTimestamp("encounterSince", encounterSince);
+		if (admittedFrom != null)
+			query.setTimestamp("admittedFrom", admittedFrom);
+		if (admittedBefore != null)
+			query.setTimestamp("admittedBefore", admittedBefore);
+		List<Number> values = query.list();
+		List<Integer> patientIds = new ArrayList<Integer>(values.size());
+		for (Number value : values) {
+			patientIds.add(value.intValue());
+		}
+		return patientIds;
+	}
+	
+	/**
+	 * Loads non-voided patients in one query (chunked to keep the IN list small), returned in the
+	 * order of the given ids; unknown or voided ids are skipped.
+	 */
+	@SuppressWarnings("unchecked")
+	public List<Patient> getPatientsByIds(List<Integer> patientIds) {
+		List<Patient> result = new ArrayList<Patient>();
+		if (patientIds == null || patientIds.isEmpty())
+			return result;
+		Map<Integer, Patient> byId = new HashMap<Integer, Patient>();
+		final int chunk = 500;
+		for (int start = 0; start < patientIds.size(); start += chunk) {
+			List<Integer> ids = patientIds.subList(start, Math.min(start + chunk, patientIds.size()));
+			for (Patient patient : (List<Patient>) getSession().createCriteria(Patient.class)
+			        .add(Restrictions.in("patientId", ids)).add(Restrictions.eq("voided", false)).list())
+				byId.put(patient.getPatientId(), patient);
+		}
+		for (Integer patientId : patientIds) {
+			Patient patient = byId.get(patientId);
+			if (patient != null)
+				result.add(patient);
+		}
+		return result;
 	}
 	
 	@SuppressWarnings("unchecked")

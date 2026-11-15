@@ -57,6 +57,10 @@ public class BatchHandoverPageController {
 		boolean ownerOrManager = isCreator(first, user) || Context.hasPrivilege(PatienthandoverConfig.PRIVILEGE_MANAGE);
 		
 		model.addAttribute("batchKey", batchKey);
+		org.openmrs.module.patienthandover.domain.FlashReport flash = batchKey.startsWith("single:") ? null : service
+		        .getFlashReportByBatch(batchKey);
+		model.addAttribute("flashReport", flash);
+		model.addAttribute("flashDetail", flash == null ? null : FlashReportSupport.detail(flash));
 		model.addAttribute("openmrsContextPath", request.getContextPath());
 		model.addAttribute("handovers", PaginationSupport.list(handovers, page, model, "patient"));
 		model.addAttribute("firstHandover", first);

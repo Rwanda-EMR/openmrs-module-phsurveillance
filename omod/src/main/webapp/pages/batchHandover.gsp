@@ -2,6 +2,7 @@
 ui.decorateWith("appui", "standardEmrPage")
 ui.includeCss("patienthandover", "patienthandover.css")
 ui.includeJavascript("patienthandover", "sbar-highlight.js")
+ui.includeJavascript("patienthandover", "flash-report.js")
 def message = session.getAttribute("batchHandoverMessage", String.class)
 def error = session.getAttribute("batchHandoverError", String.class)
 def openmrsContextPath = binding.hasVariable('openmrsContextPath') ? binding.getVariable('openmrsContextPath') : ''
@@ -55,6 +56,12 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "save
 </td></tr>
 <% } %>
 </tbody></table>
+<% if (binding.hasVariable('flashReport') && flashReport != null) { %>
+<section class="ph-batch-flash" id="flash">
+<h3 class="ph-section-title">Ward flash report</h3>
+${ ui.includeFragment("patienthandover", "flashReportCard", [report: flashReport, detail: flashDetail, open: false, showHandover: false]) }
+</section>
+<% } %>
 <div class="receive-panel">
 <% if (firstHandover.cancelled) { %><strong>This handover was cancelled and cannot be received or completed.</strong>
 <% } else if (firstHandover.acknowledged) { %><strong>This complete handover has been received.</strong>

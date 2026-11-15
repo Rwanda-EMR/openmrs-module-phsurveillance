@@ -39,45 +39,49 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class LocationHandoverPageController {
 	
 	/**
-	 * Admission (visit start) date range of the worklist, from the "Admitted from / to" date
-	 * fields. Both dates are inclusive; missing or invalid dates default to the last two days up to
-	 * today, and reversed dates are swapped.
+	 * Optional admission date filter from the "Admitted from / to" fields: keeps patients who had
+	 * an encounter at the location on those dates (visits are not used). Both dates are inclusive.
+	 * When both are blank the filter is off and the worklist shows every patient with recent
+	 * encounters; a single date filters from that day up to today (or everything up to that day);
+	 * invalid dates are ignored and reversed dates are swapped.
 	 */
 	static final class AdmissionRange {
 		
-		static final int DEFAULT_DAYS_BACK = 2;
-		
+		/** Null when no lower bound. */
 		final Date from;
 		
+		/** Null when no upper bound. */
 		final Date toExclusive;
 		
+		/** Empty string when not set, so it can be passed through page links. */
 		final String fromText;
 		
 		final String toText;
 		
 		private AdmissionRange(Date from, Date to) {
 			this.from = from;
-			Calendar end = Calendar.getInstance();
-			end.setTime(to);
-			end.add(Calendar.DAY_OF_MONTH, 1);
-			this.toExclusive = end.getTime();
-			this.fromText = format(from);
-			this.toText = format(to);
+			if (to == null) {
+				this.toExclusive = null;
+			} else {
+				Calendar end = Calendar.getInstance();
+				end.setTime(to);
+				end.add(Calendar.DAY_OF_MONTH, 1);
+				this.toExclusive = end.getTime();
+			}
+			this.fromText = from == null ? "" : format(from);
+			this.toText = to == null ? "" : format(to);
+		}
+		
+		boolean isActive() {
+			return from != null || toExclusive != null;
 		}
 		
 		static AdmissionRange parse(String fromText, String toText) {
-			Date today = startOfDay(new Date());
-			Date to = parse(toText);
-			if (to == null)
-				to = today;
 			Date from = parse(fromText);
-			if (from == null) {
-				Calendar c = Calendar.getInstance();
-				c.setTime(to);
-				c.add(Calendar.DAY_OF_MONTH, -DEFAULT_DAYS_BACK);
-				from = c.getTime();
-			}
-			return from.after(to) ? new AdmissionRange(to, from) : new AdmissionRange(from, to);
+			Date to = parse(toText);
+			if (from != null && to != null && from.after(to))
+				return new AdmissionRange(to, from);
+			return new AdmissionRange(from, to);
 		}
 		
 		private static Date parse(String text) {
@@ -93,19 +97,47 @@ public class LocationHandoverPageController {
 			}
 		}
 		
-		private static Date startOfDay(Date date) {
-			Calendar c = Calendar.getInstance();
-			c.setTime(date);
-			c.set(Calendar.HOUR_OF_DAY, 0);
-			c.set(Calendar.MINUTE, 0);
-			c.set(Calendar.SECOND, 0);
-			c.set(Calendar.MILLISECOND, 0);
-			return c.getTime();
-		}
-		
 		private static String format(Date date) {
 			return new SimpleDateFormat("yyyy-MM-dd").format(date);
 		}
+	}
+	
+	/** Number of days back (from the start of today) a patient's latest encounter may be. */
+	static final int DEFAULT_RECENT_ENCOUNTER_DAYS = 4;
+	
+	static final int MAX_RECENT_ENCOUNTER_DAYS = 365;
+	
+	/** Parses the "Recent encounters (days)" field; blank, invalid or out-of-range values give 4. */
+	static int parseRecentDays(String value) {
+		if (value == null || value.trim().isEmpty())
+			return DEFAULT_RECENT_ENCOUNTER_DAYS;
+		try {
+			int days = Integer.parseInt(value.trim());
+			if (days < 1)
+				return DEFAULT_RECENT_ENCOUNTER_DAYS;
+			return Math.min(days, MAX_RECENT_ENCOUNTER_DAYS);
+		}
+		catch (NumberFormatException e) {
+			return DEFAULT_RECENT_ENCOUNTER_DAYS;
+		}
+	}
+	
+	/** Start of the day {@code days} days before today. */
+	static Date recentEncounterSince(int days) {
+		Calendar c = Calendar.getInstance();
+		c.setTime(startOfDay(new Date()));
+		c.add(Calendar.DAY_OF_MONTH, -days);
+		return c.getTime();
+	}
+	
+	private static Date startOfDay(Date date) {
+		Calendar c = Calendar.getInstance();
+		c.setTime(date);
+		c.set(Calendar.HOUR_OF_DAY, 0);
+		c.set(Calendar.MINUTE, 0);
+		c.set(Calendar.SECOND, 0);
+		c.set(Calendar.MILLISECOND, 0);
+		return c.getTime();
 	}
 	
 	/** SBAR columns are varchar(1000). */
@@ -158,6 +190,7 @@ public class LocationHandoverPageController {
 	public void get(@RequestParam(value = "careSetting", defaultValue = "IPD") String careSetting,
 	        @RequestParam(value = "admittedFrom", required = false) String admittedFrom,
 	        @RequestParam(value = "admittedTo", required = false) String admittedTo,
+	        @RequestParam(value = "recentDays", required = false) String recentDaysParam,
 	        @RequestParam(value = "query", required = false) String query,
 	        @RequestParam(value = "worklistQuery", required = false) String worklistQuery,
 	        @RequestParam(value = "manualPatientId", required = false) Integer manualPatientId,
@@ -171,6 +204,8 @@ public class LocationHandoverPageController {
 	        @RequestParam(value = "showManual", defaultValue = "false") boolean showManual,
 	        @RequestParam(value = "viewAll", defaultValue = "false") boolean viewAll,
 	        @RequestParam(value = "selectAll", defaultValue = "false") boolean selectAll,
+	        @RequestParam(value = "confirmList", defaultValue = "false") boolean confirmList,
+	        @RequestParam(value = "changeList", defaultValue = "false") boolean changeList,
 	        @RequestParam(value = "page", defaultValue = "1") int page, PageModel model, UiSessionContext sessionContext,
 	        Session session, HttpServletRequest request) {
 		
@@ -182,11 +217,17 @@ public class LocationHandoverPageController {
 		PatienthandoverService patienthandoverService = Context.getService(PatienthandoverService.class);
 		
 		Location location = sessionContext.getSessionLocation();
-		AdmissionRange admission = AdmissionRange.parse(admittedFrom, admittedTo);
+		// The admission date filter was removed from the page; old links that still carry the dates
+		// are ignored so nothing filters the worklist without being visible.
+		AdmissionRange admission = AdmissionRange.parse(null, null);
+		int recentDays = parseRecentDays(recentDaysParam);
 		model.addAttribute("currentLocation", location);
 		model.addAttribute("careSetting", careSetting);
 		model.addAttribute("admittedFrom", admission.fromText);
 		model.addAttribute("admittedTo", admission.toText);
+		model.addAttribute("admissionFilterActive", admission.isActive());
+		model.addAttribute("recentDays", recentDays);
+		model.addAttribute("maxRecentDays", MAX_RECENT_ENCOUNTER_DAYS);
 		model.addAttribute("providers", providerService.getAllProviders(false));
 		model.addAttribute("handoverLocations", destinationLocations(location));
 		
@@ -224,10 +265,30 @@ public class LocationHandoverPageController {
 			return;
 		}
 		
+		// Ward flash report panel (typed by the ward; saved on its own, linked to the handover on submit).
+		model.addAttribute("flashTemplatesJson", org.openmrs.module.patienthandover.flash.FlashReportTemplates.toJson());
+		model.addAttribute("flashStateJson", FlashReportSupport.stateJson(location, FlashReportSupport.currentShiftDate(),
+		    FlashReportSupport.currentShift(), patienthandoverService));
+		
 		String sessionKey = getManualSessionKey(location, careSetting);
 		String stagedSessionKey = getStagedSessionKey(location, careSetting);
 		String excludedSessionKey = getExcludedSessionKey(location, careSetting);
 		Set<Integer> stagedPatientIds = getManualPatientIds(session, stagedSessionKey);
+		// The provider's own handover list: ticked in the patient grid, then confirmed to open SBAR.
+		Set<Integer> handoverList = getManualPatientIds(session, getHandoverListSessionKey(location, careSetting));
+		String confirmedKey = getHandoverListConfirmedSessionKey(location, careSetting);
+		if (changeList)
+			session.setAttribute(confirmedKey, null);
+		if (confirmList) {
+			Set<Integer> chosen = parseIds(request.getParameterValues("listPatientIds"));
+			if (chosen.isEmpty()) {
+				model.addAttribute("locationHandoverError", "Tick at least one patient to hand over, then confirm the list.");
+			} else {
+				handoverList.clear();
+				handoverList.addAll(chosen);
+				session.setAttribute(confirmedKey, Boolean.TRUE);
+			}
+		}
 		if (clearStaged)
 			stagedPatientIds.clear();
 		if (removeStagedPatientId != null)
@@ -246,6 +307,7 @@ public class LocationHandoverPageController {
 			int added = 0;
 			for (Integer patientId : new LinkedHashSet<Integer>(stagedPatientIds)) {
 				getExcludedPatientIds(session, excludedSessionKey).remove(patientId);
+				handoverList.add(patientId);
 				if (getManualPatientIds(session, sessionKey).add(patientId))
 					added++;
 			}
@@ -259,6 +321,7 @@ public class LocationHandoverPageController {
 		if (removePatientId != null) {
 			getExcludedPatientIds(session, excludedSessionKey).add(removePatientId);
 			getManualPatientIds(session, sessionKey).remove(removePatientId);
+			handoverList.remove(removePatientId);
 			session.setAttribute("locationHandoverMessage", "Patient removed from this worklist.");
 		}
 		String[] removePatientIds = request.getParameterValues("removePatientIds");
@@ -269,6 +332,7 @@ public class LocationHandoverPageController {
 					Integer patientId = Integer.valueOf(value);
 					getExcludedPatientIds(session, excludedSessionKey).add(patientId);
 					getManualPatientIds(session, sessionKey).remove(patientId);
+					handoverList.remove(patientId);
 					removedPatients++;
 				}
 				catch (NumberFormatException ignored) {}
@@ -280,8 +344,10 @@ public class LocationHandoverPageController {
 			if (manualPatient != null && !Boolean.TRUE.equals(manualPatient.getVoided())) {
 				getExcludedPatientIds(session, excludedSessionKey).remove(manualPatientId);
 				getManualPatientIds(session, sessionKey).add(manualPatientId);
-				session.setAttribute("locationHandoverMessage", manualPatient.getPersonName().getFullName()
-				        + " added manually to this worklist.");
+				handoverList.add(manualPatientId);
+				model.addAttribute("justAddedPatientId", manualPatientId);
+				model.addAttribute("locationHandoverMessage", manualPatient.getPersonName().getFullName()
+				        + " added to your handover list.");
 			}
 		}
 		
@@ -294,6 +360,7 @@ public class LocationHandoverPageController {
 					Patient patient = patientService.getPatient(patientId);
 					if (patient != null && !Boolean.TRUE.equals(patient.getVoided())) {
 						getExcludedPatientIds(session, excludedSessionKey).remove(patientId);
+						handoverList.add(patientId);
 						if (getManualPatientIds(session, sessionKey).add(patientId))
 							manuallyAdded++;
 					}
@@ -304,40 +371,54 @@ public class LocationHandoverPageController {
 		
 		if (query != null && !query.trim().isEmpty()) {
 			query = query.trim();
-			List<Patient> searchResults = new ArrayList<Patient>();
-			for (Integer patientId : patienthandoverService.searchActivePatientIds(query, 50)) {
-				Patient patient = patientService.getPatient(patientId);
-				if (patient != null && !Boolean.TRUE.equals(patient.getVoided())) {
-					searchResults.add(patient);
-				}
-			}
+			List<Patient> searchResults = patienthandoverService.getPatientsByIds(patienthandoverService
+			        .searchActivePatientIds(query, 50));
 			model.addAttribute("searchQuery", query);
 			model.addAttribute("searchResults", searchResults);
 		}
 		
-		List<Patient> manuallyAddedPatients = new ArrayList<Patient>();
-		for (Integer patientId : getManualPatientIds(session, sessionKey)) {
-			Patient patient = patientService.getPatient(patientId);
-			if (patient != null && !Boolean.TRUE.equals(patient.getVoided()))
-				manuallyAddedPatients.add(patient);
-		}
-		model.addAttribute("manuallyAddedPatients", manuallyAddedPatients);
-		List<Patient> stagedPatients = new ArrayList<Patient>();
-		for (Integer patientId : stagedPatientIds) {
-			Patient patient = patientService.getPatient(patientId);
-			if (patient != null && !Boolean.TRUE.equals(patient.getVoided()))
-				stagedPatients.add(patient);
-		}
-		model.addAttribute("stagedPatients", stagedPatients);
+		model.addAttribute("manuallyAddedPatients",
+		    patienthandoverService.getPatientsByIds(new ArrayList<Integer>(getManualPatientIds(session, sessionKey))));
+		model.addAttribute("stagedPatients",
+		    patienthandoverService.getPatientsByIds(new ArrayList<Integer>(stagedPatientIds)));
 		
-		List<Patient> worklistPatients = getPatientsForWorklist(location, careSetting, admission, session, patientService,
-		    patienthandoverService);
+		Map<Integer, Date> admissionDates = new HashMap<Integer, Date>();
+		List<Patient> worklistPatients = getPatientsForWorklist(location, careSetting, admission, recentDays, session,
+		    patienthandoverService, admissionDates);
 		model.addAttribute("showManualPatients", false);
 		if (worklistQuery != null && !worklistQuery.trim().isEmpty()) {
 			worklistQuery = worklistQuery.trim();
 			worklistPatients = filterPatients(worklistPatients, worklistQuery);
 		}
 		model.addAttribute("worklistQuery", worklistQuery);
+		model.addAttribute("admissionDates", admissionDates);
+		model.addAttribute("listPatientIds", new LinkedHashSet<Integer>(handoverList));
+		// Manually added patients always belong to the handover list.
+		model.addAttribute("manualPatientIds", new LinkedHashSet<Integer>(getManualPatientIds(session, sessionKey)));
+		boolean listConfirmed = Boolean.TRUE.equals(session.getAttribute(confirmedKey, Boolean.class));
+		if (listConfirmed) {
+			List<Patient> listed = new ArrayList<Patient>();
+			for (Patient patient : worklistPatients)
+				if (handoverList.contains(patient.getPatientId()))
+					listed.add(patient);
+			if (listed.isEmpty() && (worklistQuery == null || worklistQuery.isEmpty())) {
+				// Everyone on the list was removed or left the worklist: choose again.
+				listConfirmed = false;
+				session.setAttribute(confirmedKey, null);
+			} else {
+				worklistPatients = listed;
+			}
+		}
+		model.addAttribute("pickerMode", !listConfirmed);
+		if (!listConfirmed) {
+			// Step 1: identifier/name grid only, no SBAR work, so it opens fast even for big wards.
+			model.addAttribute("patients", worklistPatients);
+			model.addAttribute("patientTotalItems", worklistPatients.size());
+			model.addAttribute("viewAllPatients", true);
+			model.addAttribute("sbarSuggestions", new HashMap<Integer, Object>());
+			model.addAttribute("showSaved", false);
+			return;
+		}
 		model.addAttribute("viewAllPatients", viewAll);
 		model.addAttribute("selectAllPatientsOnLoad", viewAll && selectAll);
 		List<Patient> shownPatients;
@@ -351,7 +432,23 @@ public class LocationHandoverPageController {
 		}
 		model.addAttribute("patients", shownPatients);
 		// Suggestions only for the patients rendered on this page, so large worklists stay fast.
-		model.addAttribute("sbarSuggestions", patienthandoverService.getSbarSuggestions(shownPatients));
+		Map<Integer, Map<String, org.openmrs.module.patienthandover.sbar.SbarSuggestionBuilder.Suggestion>> suggestions = patienthandoverService
+		        .getSbarSuggestions(shownPatients);
+		// Manually added patients are often not (or newly) admitted, so nothing is "since admission":
+		// fall back to their latest records instead of leaving SBAR empty.
+		Set<Integer> manualIds = getManualPatientIds(session, sessionKey);
+		List<Patient> emptyManual = new ArrayList<Patient>();
+		Set<Integer> emptyManualIds = new LinkedHashSet<Integer>();
+		for (Patient patient : shownPatients) {
+			Map<?, ?> s = suggestions.get(patient.getPatientId());
+			if (manualIds.contains(patient.getPatientId()) && (s == null || s.isEmpty())) {
+				emptyManual.add(patient);
+				emptyManualIds.add(patient.getPatientId());
+			}
+		}
+		if (!emptyManual.isEmpty())
+			suggestions.putAll(patienthandoverService.getSbarSuggestions(emptyManual, emptyManualIds));
+		model.addAttribute("sbarSuggestions", suggestions);
 		model.addAttribute("canExplainSbar", PatienthandoverConfig.canExplainSbar());
 		List<String> removableTitles = new ArrayList<String>();
 		List<String> keptTitles = new ArrayList<String>();
@@ -375,7 +472,6 @@ public class LocationHandoverPageController {
 		Context.requirePrivilege(PatienthandoverConfig.PRIVILEGE_CREATE);
 		
 		// Get services from Context
-		PatientService patientService = Context.getPatientService();
 		ProviderService providerService = Context.getProviderService();
 		PatienthandoverService patienthandoverService = Context.getService(PatienthandoverService.class);
 		
@@ -383,8 +479,8 @@ public class LocationHandoverPageController {
 		
 		String careSetting = request.getParameter("careSetting");
 		careSetting = careSetting == null ? null : careSetting.trim().toUpperCase();
-		AdmissionRange admission = AdmissionRange.parse(request.getParameter("admittedFrom"),
-		    request.getParameter("admittedTo"));
+		AdmissionRange admission = AdmissionRange.parse(null, null);
+		int recentDays = parseRecentDays(request.getParameter("recentDays"));
 		String shift = request.getParameter("shift");
 		shift = shift == null ? null : shift.trim().toUpperCase();
 		String receivingProviderIdParam = request.getParameter("receivingProviderId");
@@ -440,8 +536,8 @@ public class LocationHandoverPageController {
 		}
 		
 		Map<Integer, Patient> allowedPatients = new LinkedHashMap<Integer, Patient>();
-		for (Patient patient : getPatientsForWorklist(location, careSetting, admission, session, patientService,
-		    patienthandoverService)) {
+		for (Patient patient : getPatientsForWorklist(location, careSetting, admission, recentDays, session,
+		    patienthandoverService, null)) {
 			allowedPatients.put(patient.getPatientId(), patient);
 		}
 		
@@ -539,6 +635,8 @@ public class LocationHandoverPageController {
 			PatientHandoverAuditSupport.record(patienthandoverService, "SUBMITTED", batchUuid, handovers.get(0).getUuid(),
 			    null, true, saved + " patient handover(s) submitted atomically.");
 		}
+		String flashWarning = saved > 0 ? FlashReportSupport.saveWithHandover(location, shift, batchUuid,
+		    request.getParameterMap(), patienthandoverService) : null;
 		
 		if (saved == 0) {
 			session.setAttribute("locationHandoverError",
@@ -547,9 +645,16 @@ public class LocationHandoverPageController {
 		}
 		
 		session.setAttribute(getRejectedFormSessionKey(location, careSetting), null);
+		session.setAttribute(getHandoverListSessionKey(location, careSetting), null);
+		session.setAttribute(getHandoverListConfirmedSessionKey(location, careSetting), null);
+		// The next handover starts from a clean worklist: no manually added, removed or staged patients.
+		session.setAttribute(getManualSessionKey(location, careSetting), null);
+		session.setAttribute(getExcludedSessionKey(location, careSetting), null);
+		session.setAttribute(getStagedSessionKey(location, careSetting), null);
 		session.setAttribute("completedDraftStorageKey", getDraftStorageKey(location, careSetting));
 		patienthandoverService.deletePatientHandoverDraft(Context.getAuthenticatedUser(), location, careSetting);
-		session.setAttribute("dashboardMessage", saved + " patient handover(s) submitted successfully.");
+		session.setAttribute("dashboardMessage", saved + " patient handover(s) submitted successfully."
+		        + (flashWarning == null ? "" : " " + flashWarning));
 		return "redirect:patienthandover/handoverDashboard.page";
 	}
 	
@@ -578,7 +683,7 @@ public class LocationHandoverPageController {
 		String worklistQuery = request.getParameter("worklistQuery");
 		if (!isBlank(worklistQuery))
 			redirect.append(first ? '?' : '&').append("worklistQuery=").append(urlEncode(worklistQuery));
-		for (String name : new String[] { "admittedFrom", "admittedTo" }) {
+		for (String name : new String[] { "recentDays" }) {
 			String value = request.getParameter(name);
 			if (!isBlank(value)) {
 				redirect.append(first ? '?' : '&').append(name).append('=').append(urlEncode(value));
@@ -597,46 +702,63 @@ public class LocationHandoverPageController {
 		}
 	}
 	
-	private List<Patient> getPatientsAtLocation(Location location, String careSetting, AdmissionRange admission,
-	        PatientService patientService, PatienthandoverService patienthandoverService) {
+	private List<Integer> getPatientIdsAtLocation(Location location, int recentDays,
+	        PatienthandoverService patienthandoverService) {
 		List<Integer> locationIds = new ArrayList<Integer>();
 		locationIds.add(location.getLocationId());
 		for (Location descendant : location.getDescendantLocations(false)) {
 			locationIds.add(descendant.getLocationId());
 		}
-		
-		List<Integer> patientIds = patienthandoverService.getActivePatientIdsByEncounterLocations(locationIds,
-		    admission.from, admission.toExclusive);
-		
-		List<Patient> patients = new ArrayList<Patient>();
-		for (Integer patientId : patientIds) {
-			Patient patient = patientService.getPatient(patientId);
-			if (patient != null && !Boolean.TRUE.equals(patient.getVoided())) {
-				patients.add(patient);
-			}
-		}
-		return patients;
+		return patienthandoverService.getActivePatientIdsWithRecentEncounters(locationIds, recentEncounterSince(recentDays),
+		    null, null);
 	}
 	
+	/**
+	 * Patients with recent encounters at the location, narrowed by the optional admission date
+	 * filter, plus manually added patients (always kept), minus removed ones, ordered by admission
+	 * date, newest first. Admission dates are put into {@code admissionsOut} when given.
+	 */
 	private List<Patient> getPatientsForWorklist(Location location, String careSetting, AdmissionRange admission,
-	        Session session, PatientService patientService, PatienthandoverService patienthandoverService) {
-		Map<Integer, Patient> patients = new LinkedHashMap<Integer, Patient>();
-		for (Patient patient : getPatientsAtLocation(location, careSetting, admission, patientService,
-		    patienthandoverService)) {
-			patients.put(patient.getPatientId(), patient);
-		}
-		
-		String sessionKey = getManualSessionKey(location, careSetting);
-		for (Integer patientId : getManualPatientIds(session, sessionKey)) {
-			Patient patient = patientService.getPatient(patientId);
-			if (patient != null && !Boolean.TRUE.equals(patient.getVoided())) {
-				patients.put(patientId, patient);
+	        int recentDays, Session session, PatienthandoverService patienthandoverService, Map<Integer, Date> admissionsOut) {
+		Set<Integer> manual = getManualPatientIds(session, getManualSessionKey(location, careSetting));
+		Set<Integer> patientIds = new LinkedHashSet<Integer>(getPatientIdsAtLocation(location, recentDays,
+		    patienthandoverService));
+		patientIds.addAll(manual);
+		patientIds.removeAll(getExcludedPatientIds(session, getExcludedSessionKey(location, careSetting)));
+		List<Integer> ids = new ArrayList<Integer>(patientIds);
+		Map<Integer, Date> admissions = patienthandoverService.getAdmissionDates(ids);
+		if (admission.isActive())
+			for (java.util.Iterator<Integer> it = ids.iterator(); it.hasNext();) {
+				Integer id = it.next();
+				if (!manual.contains(id) && !admittedWithin(admissions.get(id), admission))
+					it.remove();
 			}
-		}
-		for (Integer excludedPatientId : getExcludedPatientIds(session, getExcludedSessionKey(location, careSetting))) {
-			patients.remove(excludedPatientId);
-		}
-		return new ArrayList<Patient>(patients.values());
+		sortByAdmissionNewestFirst(ids, admissions);
+		if (admissionsOut != null)
+			admissionsOut.putAll(admissions);
+		return patienthandoverService.getPatientsByIds(ids);
+	}
+	
+	static boolean admittedWithin(Date admitted, AdmissionRange range) {
+		if (admitted == null)
+			return false;
+		if (range.from != null && admitted.before(range.from))
+			return false;
+		return range.toExclusive == null || admitted.before(range.toExclusive);
+	}
+	
+	/** Newest admission first; patients without a known admission last; stable otherwise. */
+	static void sortByAdmissionNewestFirst(List<Integer> ids, final Map<Integer, Date> admissions) {
+		java.util.Collections.sort(ids, new java.util.Comparator<Integer>() {
+			
+			@Override
+			public int compare(Integer a, Integer b) {
+				Date da = admissions.get(a), db = admissions.get(b);
+				if (da == null || db == null)
+					return da == null ? (db == null ? 0 : 1) : -1;
+				return db.compareTo(da);
+			}
+		});
 	}
 	
 	private List<Patient> filterPatients(List<Patient> patients, String query) {
@@ -722,19 +844,31 @@ public class LocationHandoverPageController {
 		return "patienthandoverManualPatients_" + location.getLocationId() + "_" + careSetting;
 	}
 	
+	private String getHandoverListSessionKey(Location location, String careSetting) {
+		Integer userId = Context.getAuthenticatedUser() == null ? null : Context.getAuthenticatedUser().getUserId();
+		return "patienthandoverList_" + (userId == null ? "anonymous" : userId) + "_" + location.getLocationId() + "_"
+		        + careSetting;
+	}
+	
+	private String getHandoverListConfirmedSessionKey(Location location, String careSetting) {
+		return getHandoverListSessionKey(location, careSetting) + "_confirmed";
+	}
+	
+	private static Set<Integer> parseIds(String[] values) {
+		Set<Integer> ids = new LinkedHashSet<Integer>();
+		if (values != null)
+			for (String value : values)
+				try {
+					ids.add(Integer.valueOf(value.trim()));
+				}
+				catch (NumberFormatException ignored) {}
+		return ids;
+	}
+	
 	private String getStagedSessionKey(Location location, String careSetting) {
 		Integer userId = Context.getAuthenticatedUser() == null ? null : Context.getAuthenticatedUser().getUserId();
 		return "patienthandoverStagedPatients_" + (userId == null ? "anonymous" : userId) + "_" + location.getLocationId()
 		        + "_" + careSetting;
-	}
-	
-	private Date getStartOfToday() {
-		Calendar calendar = Calendar.getInstance();
-		calendar.set(Calendar.HOUR_OF_DAY, 0);
-		calendar.set(Calendar.MINUTE, 0);
-		calendar.set(Calendar.SECOND, 0);
-		calendar.set(Calendar.MILLISECOND, 0);
-		return calendar.getTime();
 	}
 	
 	private List<Provider> selectedProviders(String[] ids, ProviderService service) {

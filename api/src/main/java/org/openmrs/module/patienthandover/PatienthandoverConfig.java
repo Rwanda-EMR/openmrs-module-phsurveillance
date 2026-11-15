@@ -35,6 +35,9 @@ public class PatienthandoverConfig {
 	
 	public final static String PRIVILEGE_MANAGE = "Patient Handover: Manage";
 	
+	/** The Handover Administration page: all records, settings, roles, drafts, audit log. */
+	public final static String PRIVILEGE_ADMINISTER = "Patient Handover: Administer";
+	
 	public final static String PRIVILEGE_CANCEL = "Patient Handover: Cancel";
 	
 	public final static String PRIVILEGE_EDIT = "Patient Handover: Edit";
