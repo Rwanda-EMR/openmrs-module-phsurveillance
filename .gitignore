@@ -5,9 +5,8 @@
 docx_render/
 pdf-preview/
 update_user_guide.py
-location-inventory.tsv
-*.docx  
 docs/
+Handover_Module_User_Guide_*.docx
 
 # IDE files
 .idea/
