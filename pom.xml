@@ -9,18 +9,18 @@
     </parent>
 
 	<groupId>org.openmrs.module</groupId>
-	<artifactId>patienthandover</artifactId>
-	<version>2.7.3</version>
+	<artifactId>phsurveillance</artifactId>
+	<version>2.11.0</version>
 	<packaging>pom</packaging>
-	<name>Handover</name>
-	<description>Clinical handover module for patients, laboratory work, pharmacy stock, equipment, and emergency trolleys</description>
+	<name>PH Surveillance</name>
+	<description>PH Surveillance (Patient Health): patient, laboratory, pharmacy, equipment and emergency trolley handover, death reviews, flash reports and form workspaces</description>
 
 	<url>https://wiki.openmrs.org/x/FQ4z</url>
 
 	<scm>
-		<connection>scm:git:git@github.com:openmrs/openmrs-module-patienthandover.git</connection>
-		<developerConnection>scm:git:git@github.com:openmrs/openmrs-module-patienthandover.git</developerConnection>
-		<url>https://github.com/openmrs/openmrs-module-patienthandover/</url>
+		<connection>scm:git:git@github.com:openmrs/openmrs-module-phsurveillance.git</connection>
+		<developerConnection>scm:git:git@github.com:openmrs/openmrs-module-phsurveillance.git</developerConnection>
+		<url>https://github.com/openmrs/openmrs-module-phsurveillance/</url>
 	</scm>
 
 	<modules>

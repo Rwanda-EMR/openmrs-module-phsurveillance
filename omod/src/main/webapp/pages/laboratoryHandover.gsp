@@ -1,6 +1,6 @@
 <%
     ui.decorateWith("appui", "standardEmrPage")
-    ui.includeCss("patienthandover", "patienthandover.css")
+    ui.includeCss("phsurveillance", "phsurveillance.css")
     def rows = binding.hasVariable('laboratoryWorklist') ? laboratoryWorklist : []
     def handovers = binding.hasVariable('laboratoryHandovers') ? laboratoryHandovers : []
     def recentHandovers = binding.hasVariable('recentLaboratoryHandovers') ? recentLaboratoryHandovers : []
@@ -56,7 +56,7 @@ function labClose(button) {
 </script>
 
 <div class="ph-page ph-make-page ph-lab-page">
-${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "laboratory"]) }
+${ ui.includeFragment("phsurveillance", "handoverNavigation", [activeTab: "laboratory"]) }
 
 <section class="ph-card ph-setup-card">
     <div class="ph-card-header">
@@ -83,13 +83,13 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "labo
 </section>
 
 <% if (!laboratoryLocationAllowed) { %>
-    <div class="ph-alert ph-alert-error">Laboratory handovers are available only when signed in at a laboratory service location. Administrators may explicitly configure location IDs in <code>patienthandover.laboratoryLocationIds</code>.</div>
+    <div class="ph-alert ph-alert-error">Laboratory handovers are available only when signed in at a laboratory service location. Administrators may explicitly configure location IDs in <code>phsurveillance.laboratoryLocationIds</code>.</div>
 </div>
 <% return } %>
 
 <% if (binding.hasVariable('laboratoryMessage')) { %><div class="ph-alert ph-alert-success" role="status">${ h(laboratoryMessage) }</div><% } %>
 <% if (binding.hasVariable('laboratoryError')) { %><div class="ph-alert ph-alert-error" role="alert">${ h(laboratoryError) }</div><% } %>
-<% if (!laboratoryConfigured) { %><div class="ph-alert ph-alert-error">Laboratory worklist is unavailable. Configure the global property <code>laboratorymanagement.orderType.labOrderTypeId</code>.</div><% } %>
+<% if (!laboratoryConfigured) { %><div class="ph-alert ph-alert-error">Laboratory worklist is unavailable. Configure the lab order type in <code>pihapps.labs.labOrderType</code> (RwandaEMR).</div><% } %>
 <datalist id="labProviders"><% providers.each { p -> if (!p.retired) { %><option value="${ attr(p.name) }" data-id="${ p.providerId }"></option><% } } %></datalist>
 
 <% if (binding.hasVariable('laboratorySearchResults')) { %>
@@ -113,12 +113,13 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "labo
 <section class="ph-card">
     <h3 class="ph-section-title">Pending laboratory handovers <span class="ph-chip">${ handovers.size() }</span></h3>
     <div class="ph-lab-pending-list">
+    <% def signImgs = org.openmrs.api.context.Context.getService(org.openmrs.util.OpenmrsClassLoader.getInstance().loadClass('org.openmrs.module.phsurveillance.api.PatienthandoverService')).getHandoverSignImagesFor('LABORATORY', handovers*.uuid) %>
     <% handovers.eachWithIndex { ho, n ->
         def team = teams[ho.uuid] ?: []
         def senders = team.findAll { it.role == 'OUTGOING' && !it.voided }
         def receivers = team.findAll { it.role == 'RECEIVING' && !it.voided }
         def assignment = team.find { !it.signed && it.person?.personId == currentUser?.person?.personId }
-        def canEdit = (ho.creator?.userId == currentUser?.userId) || canManageLaboratory
+        def canEdit = ((ho.creator?.userId == currentUser?.userId) || canManageLaboratory) && !receivers.any { it.signed }
         def sendersSigned = senders.count { it.signed }
         def receiversSigned = receivers.count { it.signed }
     %>
@@ -130,19 +131,20 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "labo
             <div class="ph-lab-progress">
                 <span class="ph-status-pill ${ sendersSigned == senders.size() ? 'is-done' : 'is-waiting' }">Senders ${ sendersSigned }/${ senders.size() }</span>
                 <span class="ph-status-pill ${ receivers && receiversSigned == receivers.size() ? 'is-done' : 'is-waiting' }">Receivers ${ receiversSigned }/${ receivers.size() }</span>
-                <details class="ph-members-details"><summary>View members</summary><div class="ph-team-popover">
+                <details class="ph-members-details"><summary>Signatures</summary><div class="ph-team-popover ph-team-popover-wide">
                     <button type="button" class="ph-team-popover-close" onclick="labClose(this)">Close</button>
-                    <section><h4>Sending team</h4><% senders.each { m -> %><div class="ph-member-status ${ m.signed ? 'is-signed' : 'is-pending' }"><span>${ h(m.person?.personName) }</span><small>${ m.signed ? 'Signed ' + h(when(m.dateSigned)) : 'Pending signature' }</small></div><% } %></section>
-                    <section><h4>Receiving team</h4><% receivers.each { m -> %><div class="ph-member-status ${ m.signed ? 'is-signed' : 'is-pending' }"><span>${ h(m.person?.personName) }</span><small>${ m.signed ? 'Signed ' + h(when(m.dateSigned)) : 'Pending signature' }</small></div><% } %></section>
+                    ${ ui.includeFragment("phsurveillance", "teamSignatures", [type: "LABORATORY", key: ho.uuid, team: team, open: ho.status == 'PENDING', id: 'team-' + n]) }
                 </div></details>
+                ${ ui.includeFragment("phsurveillance", "signatureStrip", [images: signImgs[ho.uuid], compact: true]) }
             </div>
             <div class="ph-lab-actions">
                 <% if (assignment && (assignment.role == 'OUTGOING' || senders.every { it.signed })) { %>
-                    <form method="post"><input type="hidden" name="action" value="sign"/><input type="hidden" name="handoverUuid" value="${ attr(ho.uuid) }"/><button type="submit" class="ph-btn-primary ph-btn-compact">${ assignment.role == 'OUTGOING' ? 'Sign as sender' : 'Mark my receipt' }</button></form>
+                    <span class="ph-sign-group"><form method="post"><input type="hidden" name="action" value="sign"/><input type="hidden" name="handoverUuid" value="${ attr(ho.uuid) }"/><button type="submit" class="ph-btn-primary ph-btn-compact">${ assignment.role == 'OUTGOING' ? 'Sign as a sender' : 'Sign as a receiver' }</button></form>
+                    ${ ui.includeFragment("phsurveillance", "signOptions", [type: "LABORATORY", key: ho.uuid, personId: assignment.person?.personId, signed: false, open: ho.status == 'PENDING']) }</span>
                 <% } %>
                 <button type="button" class="ph-btn-secondary" onclick="document.getElementById('lab-${ n }').showModal()">View patients</button>
                 <% if (canEdit) { %><button type="button" class="ph-btn-secondary" onclick="document.getElementById('lab-edit-${ n }').showModal()">Edit</button><% } %>
-                <a class="ph-btn-secondary" href="${ openmrsContextPath }/module/patienthandover/handoverPdf.form?type=LABORATORY&amp;key=${ attr(ho.uuid) }">PDF</a>
+                <a class="ph-btn-secondary" href="${ openmrsContextPath }/module/phsurveillance/handoverPdf.form?type=LABORATORY&amp;key=${ attr(ho.uuid) }">PDF</a>
             </div>
 
             <dialog id="lab-${ n }" class="ph-edit-dialog ph-team-dialog">
@@ -174,18 +176,18 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "labo
         <h3 class="ph-section-title"><span class="ph-step">1</span> Shift and teams</h3>
         <div class="ph-handover-team-row">
             <label><strong>Shift</strong><select name="shift" required><option value="">-- Select shift --</option><option value="DAY">DAY</option><option value="NIGHT">NIGHT</option></select></label>
-            <fieldset class="ph-team-builder"><legend>Sending team</legend><p class="ph-hint">You are included and signed automatically.</p><div id="labSenders"></div><button type="button" class="ph-btn-secondary" onclick="labAdd('labSenders','outgoingProviderIds')">+ Add sender</button></fieldset>
+            <fieldset class="ph-team-builder"><legend>Sending team</legend>${ ui.includeFragment("phsurveillance", "signMethodChoice") }<div id="labSenders"></div><button type="button" class="ph-btn-secondary" onclick="labAdd('labSenders','outgoingProviderIds')">+ Add sender</button></fieldset>
             <fieldset class="ph-team-builder"><legend>Receiving team</legend><div id="labReceivers"></div><button type="button" class="ph-btn-secondary" onclick="labAdd('labReceivers','receivingProviderIds')">+ Add receiver</button></fieldset>
         </div>
     </section>
 
     <section class="ph-card">
         <div class="ph-section-header">
-            <h3 class="ph-section-title"><span class="ph-step">2</span> Patients with a lab code and no result <span class="ph-chip">${ rows.size() } shown</span></h3>
+            <h3 class="ph-section-title"><span class="ph-step">2</span> Patients with a lab code and no result <span class="ph-chip">${ binding.hasVariable('laboratoryWorklistTotalItems') && !viewAll ? laboratoryWorklistTotalItems : rows.size() } patient(s)</span></h3>
             <div class="ph-table-toolbar">
                 <label class="ph-select-all"><input type="checkbox" id="labSelectAll" onchange="labAll(this)"/> Select all</label>
                 <span class="ph-selected-count"><strong class="ph-lab-selected-count">0</strong> selected</span>
-                <a class="ph-btn-secondary" href="${ ui.pageLink('patienthandover', 'laboratoryHandover', [viewAll: 'true', fromDate: fromDate, toDate: toDate]) }">View all</a>
+                <a class="ph-btn-secondary" href="${ ui.pageLink('phsurveillance', 'laboratoryHandover', [viewAll: 'true', fromDate: fromDate, toDate: toDate]) }">View all</a>
             </div>
         </div>
         <% if (!rows) { %>
@@ -206,6 +208,10 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "labo
             <% } %>
             </tbody>
         </table></div>
+        <% if (!viewAll) { %>
+        <p class="ph-hint">Newest orders first. Selections apply to this page only: submit them before moving to another page, or use <em>View all</em> to see every patient on one page.</p>
+        ${ ui.includeFragment("phsurveillance", "pagination", [pageName: "laboratoryHandover", currentPage: binding.hasVariable('laboratoryWorklistCurrentPage') ? laboratoryWorklistCurrentPage : 1, totalPages: binding.hasVariable('laboratoryWorklistTotalPages') ? laboratoryWorklistTotalPages : 1, totalItems: binding.hasVariable('laboratoryWorklistTotalItems') ? laboratoryWorklistTotalItems : 0, itemLabel: "patient", parameters: [fromDate: fromDate, toDate: toDate]]) }
+        <% } %>
         <% } %>
     </section>
 
@@ -219,7 +225,7 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "labo
 <section class="ph-card">
     <div class="ph-section-header">
         <h3 class="ph-section-title">Recent completed laboratory handovers</h3>
-        <a class="ph-btn-secondary" href="${ ui.pageLink('patienthandover', 'laboratoryHandoverReport') }">View full report</a>
+        <a class="ph-btn-secondary" href="${ ui.pageLink('phsurveillance', 'laboratoryHandoverReport') }">View full report</a>
     </div>
     <div class="ph-table-scroll"><table class="ph-table ph-lab-table">
         <thead><tr><th>Reference</th><th>Submitted</th><th>Shift</th><th>Status</th><th>Received</th><th>Patients</th><th></th></tr></thead>
@@ -230,7 +236,7 @@ ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "labo
                 <td>${ h(when(ho.dateReceived)) }</td><td>${ ho.items.size() }</td>
                 <td class="ph-lab-actions">
                     <details class="ph-lab-items"><summary class="ph-btn-secondary">Patients</summary><div class="ph-recent-lab-items"><% ho.items.each { i -> %><div><strong>${ h(i.patientName) }</strong> &middot; ${ h(i.patientIdentifier) } &middot; <span class="ph-lab-code">${ h(i.labCode) }</span><br/><small>${ h(i.comment ?: 'No comment') }</small></div><% } %></div></details>
-                    <a class="ph-btn-secondary" href="${ openmrsContextPath }/module/patienthandover/handoverPdf.form?type=LABORATORY&amp;key=${ attr(ho.uuid) }">PDF</a>
+                    <a class="ph-btn-secondary" href="${ openmrsContextPath }/module/phsurveillance/handoverPdf.form?type=LABORATORY&amp;key=${ attr(ho.uuid) }">PDF</a>
                 </td>
             </tr>
         <% } %></tbody>

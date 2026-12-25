@@ -1,0 +1,18 @@
+[
+    {
+        "id": "phsurveillance.app",
+        "description": "PH Surveillance App (home page card)",
+        "extensions": [
+            {
+                "id": "phsurveillance.homepageLink",
+                "extensionPointId": "org.openmrs.referenceapplication.homepageLink",
+                "type": "link",
+                "label": "Patient Handover",
+                "url": "phsurveillance/handoverDashboard.page",
+                "icon": "icon-exchange",
+                "requiredPrivilege": "PH Surveillance Privilege",
+                "order": 5
+            }
+        ]
+    }
+]

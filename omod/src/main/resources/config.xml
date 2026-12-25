@@ -6,50 +6,59 @@
 	<id>${project.parent.artifactId}</id>
 	<name>${project.parent.name}</name>
 	<version>${project.parent.version}</version>
-	<package>org.openmrs.module.patienthandover</package>
+	<package>org.openmrs.module.phsurveillance</package>
 	<author>MOH</author>
 
 	<description>
 			${project.parent.description}
 	</description>
 	<webapp>web/module</webapp>
-	<activator>org.openmrs.module.patienthandover.PatienthandoverActivator</activator>
+	<activator>org.openmrs.module.phsurveillance.PatienthandoverActivator</activator>
 	<mappingFiles>
-    		org/openmrs/module/patienthandover/domain/PatientHandover.hbm.xml
-            org/openmrs/module/patienthandover/domain/PatientHandoverTask.hbm.xml
-            org/openmrs/module/patienthandover/domain/PatientHandoverAuditEvent.hbm.xml
-            org/openmrs/module/patienthandover/domain/EmergencyTrolleyUnit.hbm.xml
-            org/openmrs/module/patienthandover/domain/EmergencyTrolleyCatalogItem.hbm.xml
-            org/openmrs/module/patienthandover/domain/EmergencyTrolleyHandover.hbm.xml
-            org/openmrs/module/patienthandover/domain/EmergencyTrolleyHandoverItem.hbm.xml
-            org/openmrs/module/patienthandover/domain/EmergencyTrolleyImport.hbm.xml
-            org/openmrs/module/patienthandover/domain/PharmacyHandover.hbm.xml
-            org/openmrs/module/patienthandover/domain/PharmacyHandoverItem.hbm.xml
-            org/openmrs/module/patienthandover/domain/PharmacyHandoverParticipant.hbm.xml
-            org/openmrs/module/patienthandover/domain/HandoverTeamMember.hbm.xml
-            org/openmrs/module/patienthandover/domain/EquipmentItem.hbm.xml
-            org/openmrs/module/patienthandover/domain/EquipmentHandover.hbm.xml
-            org/openmrs/module/patienthandover/domain/EquipmentHandoverItem.hbm.xml
-			org/openmrs/module/patienthandover/domain/LaboratoryHandover.hbm.xml
-			org/openmrs/module/patienthandover/domain/LaboratoryHandoverItem.hbm.xml
-			org/openmrs/module/patienthandover/domain/PatientHandoverDraft.hbm.xml
-			org/openmrs/module/patienthandover/domain/FlashReport.hbm.xml
+    		org/openmrs/module/phsurveillance/domain/PatientHandover.hbm.xml
+            org/openmrs/module/phsurveillance/domain/PatientHandoverTask.hbm.xml
+            org/openmrs/module/phsurveillance/domain/PatientHandoverAuditEvent.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EmergencyTrolleyUnit.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EmergencyTrolleyCatalogItem.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EmergencyTrolleyHandover.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EmergencyTrolleyHandoverItem.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EmergencyTrolleyImport.hbm.xml
+            org/openmrs/module/phsurveillance/domain/PharmacyHandover.hbm.xml
+            org/openmrs/module/phsurveillance/domain/PharmacyHandoverItem.hbm.xml
+            org/openmrs/module/phsurveillance/domain/PharmacyHandoverParticipant.hbm.xml
+            org/openmrs/module/phsurveillance/domain/HandoverTeamMember.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EquipmentItem.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EquipmentHandover.hbm.xml
+            org/openmrs/module/phsurveillance/domain/EquipmentHandoverItem.hbm.xml
+			org/openmrs/module/phsurveillance/domain/LaboratoryHandover.hbm.xml
+			org/openmrs/module/phsurveillance/domain/LaboratoryHandoverItem.hbm.xml
+			org/openmrs/module/phsurveillance/domain/PatientHandoverDraft.hbm.xml
+			org/openmrs/module/phsurveillance/domain/FlashReport.hbm.xml
+			org/openmrs/module/phsurveillance/domain/DeathReview.hbm.xml
+			org/openmrs/module/phsurveillance/domain/DeathReviewSignature.hbm.xml
+			org/openmrs/module/phsurveillance/domain/DeathNotification.hbm.xml
+			org/openmrs/module/phsurveillance/domain/FormWorkspace.hbm.xml
+			org/openmrs/module/phsurveillance/domain/FormImport.hbm.xml
 	</mappingFiles>
 	<privilege>
-    		<name>Patienthandover Privilege</name>
+    		<name>PH Surveillance Privilege</name>
         <description>Allows users to create and manage clinical handovers</description>
 	</privilege>
-	<privilege><name>Patient Handover: View</name><description>View handover dashboards, saved batches, SBAR, tasks, and transaction details</description></privilege>
-	<privilege><name>Patient Handover: Create</name><description>Create and submit patient handover batches</description></privilege>
-	<privilege><name>Patient Handover: Receive</name><description>Acknowledge assigned handover batches as received</description></privilege>
-	<privilege><name>Patient Handover: Complete Tasks</name><description>Complete tasks transferred in a patient handover</description></privilege>
-	<privilege><name>Patient Handover: View Reports</name><description>View patient handover audit reports</description></privilege>
-	<privilege><name>Patient Handover: Export Reports</name><description>Export patient handover reports containing clinical information</description></privilege>
-	<privilege><name>Patient Handover: View All Providers</name><description>View handovers assigned to other providers at the current location</description></privilege>
-	<privilege><name>Patient Handover: Manage</name><description>Manage item catalogues (trolley, equipment) and laboratory TAT targets</description></privilege>
-	<privilege><name>Patient Handover: Administer</name><description>Open Handover Administration: edit, void, restore or delete any handover record, change module settings and role privileges, clear drafts, read the audit log</description></privilege>
-	<privilege><name>Patient Handover: Cancel</name><description>Cancel a pending patient or emergency trolley handover with a recorded reason</description></privilege>
-	<privilege><name>Patient Handover: Edit</name><description>Edit an individual patient or trolley item in a pending handover with a recorded reason</description></privilege>
+	<privilege><name>PH Surveillance: Import and Export Forms</name><description>Export forms to a package and import form packages from other servers (creates concepts, forms and encounter types)</description></privilege>
+	<privilege><name>PH Surveillance: View</name><description>View handover dashboards, saved batches, SBAR, tasks, and transaction details</description></privilege>
+	<privilege><name>PH Surveillance: Create</name><description>Create and submit patient handover batches</description></privilege>
+	<privilege><name>PH Surveillance: Receive</name><description>Acknowledge assigned handover batches as received</description></privilege>
+	<privilege><name>PH Surveillance: Complete Tasks</name><description>Complete tasks transferred in a patient handover</description></privilege>
+	<privilege><name>PH Surveillance: View Reports</name><description>View patient handover audit reports</description></privilege>
+	<privilege><name>PH Surveillance: Export Reports</name><description>Export patient handover reports containing clinical information</description></privilege>
+	<privilege><name>PH Surveillance: View All Providers</name><description>View handovers assigned to other providers at the current location</description></privilege>
+	<privilege><name>PH Surveillance: Manage</name><description>Manage item catalogues (trolley, equipment) and laboratory TAT targets</description></privilege>
+	<privilege><name>PH Surveillance: Administer</name><description>Open Handover Administration: edit, void, restore or delete any handover record, change module settings and role privileges, clear drafts, read the audit log</description></privilege>
+	<privilege><name>PH Surveillance: Cancel</name><description>Cancel a pending patient or emergency trolley handover with a recorded reason</description></privilege>
+	<privilege><name>PH Surveillance: Death Review</name><description>Death Review (MPCDSR): notify a maternal death (Annex 3, e-mailed), list under-5 and maternal deaths, start a review with a committee (EMR users or not), fill the Under 5 or Maternal Death Review Form, send signing links and sign as a member or chair</description></privilege>
+	<privilege><name>PH Surveillance: Form Workspaces</name><description>Form Workspaces: open, for a patient, the form workspaces (e.g. Maternity Forms, Neonatal Forms) the user may use, and fill their forms</description></privilege>
+	<privilege><name>PH Surveillance: Manage Form Workspaces</name><description>Form Workspaces: create and change workspaces (sections and form buttons), limit them to a privilege or locations, retire, export and import them</description></privilege>
+	<privilege><name>PH Surveillance: Edit</name><description>Edit an individual patient or trolley item in a pending handover with a recorded reason</description></privilege>
 
 	<!-- <updateURL>https://modules.openmrs.org/modules/download/@MODULE_ID@/update.rdf</updateURL> -->
 	<!-- /Base Module Properties -->
@@ -155,63 +164,113 @@
 
 
 	<globalProperty>
-		<property>patienthandover.overdueHours</property>
+		<property>phsurveillance.overdueHours</property>
 		<defaultValue>2</defaultValue>
 		<description>Hours before a pending handover batch is shown as overdue.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.lab.tatTargets</property>
+		<property>phsurveillance.lab.tatTargets</property>
 		<defaultValue>default=24</defaultValue>
 		<description>Laboratory TAT target per test, counted from lab code generation to result recording. Comma-separated "test concept id=hours", e.g. "default=24, 1015=1, 1019=2"; tests without their own entry use the default.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.laboratoryLocationIds</property>
+		<property>phsurveillance.laboratoryLocationIds</property>
 		<defaultValue></defaultValue>
 		<description>Optional comma-separated location IDs allowed to use Laboratory Handover when their names do not contain Laboratory or Lab.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.prefillEnabled</property>
+		<property>phsurveillance.sbar.prefillEnabled</property>
 		<defaultValue>true</defaultValue>
 		<description>When true, empty Situation/Background/Assessment/Recommendation boxes on Make Handover are pre-filled from the patient's recent observations (or last handover) for the user to review.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.draft.maxAgeHours</property>
+		<property>phsurveillance.draft.maxAgeHours</property>
 		<defaultValue>12</defaultValue>
 		<description>Hours an unsent Make Patient Handover draft is kept without changes. A draft lives only in the open browser tab, so entries are not lost while moving between worklist pages; it is also removed by a page refresh, a new tab or browser, submission or Discard draft. Text pre-filled from records is never stored in a draft; it is always recalculated.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.maxAgeDays</property>
+		<property>phsurveillance.sbar.maxAgeDays</property>
 		<defaultValue>0</defaultValue>
 		<description>0 = pre-fill SBAR with the latest saved value of each configured concept, whatever its age (its date is shown). Set a number of days to ignore older values.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.situationConcepts</property>
+		<property>phsurveillance.sbar.situationConcepts</property>
 		<defaultValue>3ce2b170-26fe-102b-80cb-0017a47871b2|ce1925ed-404f-4b79-9f7f-6d91126438f5</defaultValue>
 		<description>Concepts used to pre-fill Situation. Positions are comma-separated; alternatives joined with | share one line and only the one created last is shown (on equal times the first listed). Default: chief complaints or progress-note subjective (progress_subject); subjective only when created after the chief complaints.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.backgroundConcepts</property>
+		<property>phsurveillance.sbar.backgroundConcepts</property>
 		<defaultValue>6602a73b-b8d3-40bc-bae8-f00ff3b9cceb,24aa74e0-a281-4031-8919-63f3eaf3a729,bc3862d8-6825-4878-8801-f1e7b0790071,38b0118c-1cf4-40a9-a508-15c48d9586ac</defaultValue>
 		<description>Concepts used to pre-fill Background. Default: clinical summary (Clinican notes), history of present illness, past medical history (PREVIOUS MEDICAL HISTORY), known allergies (ALLERGY COMMENT).</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.assessmentConcepts</property>
+		<property>phsurveillance.sbar.assessmentConcepts</property>
 		<defaultValue>5ca0ba17-ab68-4f42-b780-9b83e54dc714,e14aa7f7-48fe-4677-a3e8-c10cad2d960b,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2,ABNORMAL_LABS,970d41ce-5098-47a4-8872-4dd843c0df3f,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,2dce81f9-3874-4247-b441-6369ca0725c2,DIAGNOSES</defaultValue>
 		<description>Concepts used to pre-fill Assessment. ABNORMAL_LABS marks where abnormal laboratory results are listed and DIAGNOSES where all other diagnosis data (coded answers of class Diagnosis, or text in fields named diagnosis) is listed. Default: progress-note assessment (progress_assessment), progress-note objective (progress_objective), latest vital signs, abnormal lab results, other diagnosis, other presumptive diagnosis, final diagnosis.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.recommendationConcepts</property>
+		<property>phsurveillance.sbar.recommendationConcepts</property>
 		<defaultValue>3cda0160-26fe-102b-80cb-0017a47871b2|9c0a921e-ee2d-45ee-a448-a438d147392e,6a329c3c-b15f-418d-b3d6-74e9b95b5d85,e8c8e2d7-2f28-4650-8759-ff0745f7db3d</defaultValue>
 		<description>Concepts used to pre-fill Recommendation. Default: investigation summary (admission TREATMENT PLAN OTHER REMARKS) or plan (progress_plan, shown only when created after the investigation summary), treatment/action taken (PROGRESS NOTE, INVESTIGATION/TREATMENT), health education needs.</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.admissionEncounterTypes</property>
+		<property>phsurveillance.sbar.admissionEncounterTypes</property>
 		<defaultValue>8e3c016e-cfca-407a-8214-2f071b3d8da2</defaultValue>
-		<description>Comma-separated encounter type UUIDs of admission forms. SBAR pre-fill only uses values created after the patient's admission time: the latest of the active visit start, the latest of these admission encounters, and the start of the current stretch of care (see patienthandover.sbar.episodeGapHours).</description>
+		<description>Comma-separated encounter type UUIDs of admission forms. SBAR pre-fill only uses values created after the patient's admission time: the latest of the active visit start, the latest of these admission encounters, and the start of the current stretch of care (see phsurveillance.sbar.episodeGapHours).</description>
 	</globalProperty>
 	<globalProperty>
-		<property>patienthandover.sbar.episodeGapHours</property>
+		<property>phsurveillance.ward.admissionEncounterTypes</property>
+		<defaultValue>e22e39fd-7db2-45e7-80f1-60fa0d5a4378,8e3c016e-cfca-407a-8214-2f071b3d8da2,a363b0d4-d430-467d-810c-4a2ee9891430</defaultValue>
+		<description>Comma-separated encounter type UUIDs that put a patient in a ward (admission, admission form, transfer), as the O3 ward app reads them. The handover list shows a patient in the ward of the latest of these (or of a discharge type) in the open visit, while the patient has any encounter in the recent days, wherever it was saved. Admissions saved at a parent location (the hospital) do not choose a ward. Empty: patients are listed where their latest encounter was saved. Default: Admission, admission Clinical and Bill, Transfer.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.ward.dischargeEncounterTypes</property>
+		<defaultValue>13703c92-58d2-4d04-a320-8d4699380676,4c13e939-6a95-41c3-b8e9-3b5a7c7276f2</defaultValue>
+		<description>Comma-separated encounter type UUIDs that end a ward stay (discharge). A discharged patient leaves the ward list. Default: Discharge Clinical and Bill, In-Patient Discharge encounter.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.sbar.episodeGapHours</property>
 		<defaultValue>72</defaultValue>
 		<description>A gap longer than this many hours between two encounters means the patient left and came back: the last stay then starts at the first encounter after the gap. Protects against visits that were never closed. Today's date is not used: values entered after the last admission are always pre-filled, however long ago it was.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.deathReview.diagnoses</property>
+		<defaultValue></defaultValue>
+		<description>Choices of the final diagnosis (question 38) of the Under 5 Death Review Form, separated by commas or new lines. "Other" is always added. Empty: the built-in list (pneumonia, diarrhoea / dehydration, malaria, severe acute malnutrition, sepsis, meningitis...).</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.deathReview.notificationEncounterType</property>
+		<defaultValue>c8fd9040-e52c-51ae-8ce8-ab49a13906bb</defaultValue>
+		<description>UUID of the encounter type of the child death notification (MPCDSR Annex 7). A child with this notification is listed for review even when the death is not recorded on the patient. Empty: no notification is used (any child can still be found by name or ID).</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.deathReview.signingBaseUrl</property>
+		<defaultValue></defaultValue>
+		<description>Address that phones and tablets use to reach this EMR, for the smart-device signing link and its QR code, e.g. https://emr.hospital.rw/openmrs. Empty: the address of the computer that shows the QR code.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.deathReview.minAgeDays</property>
+		<defaultValue>8</defaultValue>
+		<description>Youngest age at death, in days, listed for a child death review (MPCDSR: 8 days to 5 years; younger deaths go to the perinatal review). Children up to their 5th birthday are listed.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.deathReview.reviewDays</property>
+		<defaultValue>7</defaultValue>
+		<description>Days after the death within which the child death review should be held (MPCDSR: within 1 week). The review must also be entered by the 5th of the following month.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.maternalDeath.notificationEmail</property>
+		<defaultValue>venant.simpigirwa@moh.gov.rw</defaultValue>
+		<description>Where the signed maternal death notification (MPCDSR Annex 3, PDF) is e-mailed; several addresses separated by commas. The default is a TEST address: set the national address (deathnotification@moh.gov.rw) when the module goes live. The e-mail uses the EMR mail settings (mail.smtp_host, mail.smtp_port, mail.smtp_auth, mail.user, mail.password, mail.from).</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.maternalDeath.notificationEmailCc</property>
+		<defaultValue></defaultValue>
+		<description>Copy of the maternal death notification e-mail (e.g. the district hospital MPCDSR focal person); several addresses separated by commas. Empty: no copy.</description>
+	</globalProperty>
+	<globalProperty>
+		<property>phsurveillance.deathReview.linkHours</property>
+		<defaultValue>72</defaultValue>
+		<description>Hours a death review signing link stays valid (1 to 72). Committee members without an EMR account sign with this link, sent to them by SMS, WhatsApp or e-mail.</description>
 	</globalProperty>
 </module>

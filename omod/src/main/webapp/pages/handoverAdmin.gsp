@@ -1,10 +1,10 @@
 <%
     ui.decorateWith("appui", "standardEmrPage")
-    ui.includeCss("patienthandover", "patienthandover.css")
+    ui.includeCss("phsurveillance", "phsurveillance.css")
     def h = { value -> value == null ? '' : ui.escapeHtml(value.toString()) }
     def attr = { value -> value == null ? '' : ui.escapeAttribute(value.toString()) }
     def fmt = { d -> d == null ? '-' : new java.text.SimpleDateFormat('dd/MM/yyyy HH:mm').format(d) }
-    def tabLink = { t, extra = [:] -> ui.pageLink('patienthandover', 'handoverAdmin', [tab: t] + extra) }
+    def tabLink = { t, extra = [:] -> ui.pageLink('phsurveillance', 'handoverAdmin', [tab: t] + extra) }
     def tabs = [overview: 'Overview', records: 'Records', settings: 'Settings', drafts: 'Drafts', audit: 'Audit log']
     def statusClass = [PENDING: 'is-pending', RECEIVED: 'is-received', CANCELLED: 'is-cancelled', SAVED: 'is-saved', ATTACHED: 'is-received']
     def query = { m -> m.findAll { k, v -> v != null && v.toString() != '' }.collect { k, v -> k + '=' + ui.urlEncode(v.toString()) }.join('&') }
@@ -17,12 +17,12 @@
 </script>
 
 <div class="ph-page ph-admin-page">
-    ${ ui.includeFragment("patienthandover", "handoverNavigation", [ activeTab: "admin" ]) }
+    ${ ui.includeFragment("phsurveillance", "handoverNavigation", [ activeTab: "admin" ]) }
 
-    <header class="ph-admin-header">
+    <div class="ph-admin-header">
         <h2>Handover Administration</h2>
-        <p class="ph-hint">Only users with the <em>Patient Handover: Administer</em> privilege see this page. Every change made here is written to the audit log. Privileges are given to roles in <a href="/${ ui.contextPath() }/admin/users/role.list">OpenMRS roles</a>.</p>
-    </header>
+        <p class="ph-hint">Only users with the <em>PH Surveillance: Administer</em> privilege see this page. Every change made here is written to the audit log. Privileges are given to roles in <a href="/${ ui.contextPath() }/admin/users/role.list">OpenMRS roles</a>.</p>
+    </div>
 
     <nav class="ph-admin-tabs" aria-label="Administration sections">
         <% tabs.each { key, label -> %><a href="${ tabLink(key) }" class="${ tab == key ? 'is-active' : '' }" ${ tab == key ? 'aria-current="page"' : '' }>${ label }</a><% } %>
@@ -51,7 +51,7 @@
                         <div>
                             <strong>${ h(c[1]) }</strong>
                             <span>${ h(c[2]) }</span>
-                            <% if (c[3]) { %><a href="${ c[3] == 'labTatTargets' ? ui.pageLink('patienthandover', 'labTatTargets') : c[3] == 'roles' ? '/' + ui.contextPath() + '/admin/users/role.list' : tabLink(c[3]) }">Fix &rarr;</a><% } %>
+                            <% if (c[3]) { %><a href="${ c[3] == 'labTatTargets' ? ui.pageLink('phsurveillance', 'labTatTargets') : c[3] == 'roles' ? '/' + ui.contextPath() + '/admin/users/role.list' : tabLink(c[3]) }">Fix &rarr;</a><% } %>
                         </div>
                     </li>
                 <% } %>
@@ -61,9 +61,10 @@
         <section class="ph-admin-card">
             <h3>Other administration pages</h3>
             <div class="ph-admin-links">
-                <a href="${ ui.pageLink('patienthandover', 'labTatTargets') }"><strong>Lab TAT Targets</strong><span>Target turnaround time per test</span></a>
-                <a href="${ ui.pageLink('patienthandover', 'emergencyTrolleyItems') }"><strong>Emergency Trolley Items</strong><span>Trolley types and their item lists (per location)</span></a>
-                <a href="${ ui.pageLink('patienthandover', 'equipmentItems') }"><strong>Equipment Items</strong><span>Equipment list of the current location</span></a>
+                <a href="${ ui.pageLink('phsurveillance', 'flashTemplates') }"><strong>Flash Report Templates</strong><span>Terms, services and units (sub-services) of the daily flash report</span></a>
+                <a href="${ ui.pageLink('phsurveillance', 'labTatTargets') }"><strong>Lab TAT Targets</strong><span>Target turnaround time per test</span></a>
+                <a href="${ ui.pageLink('phsurveillance', 'emergencyTrolleyItems') }"><strong>Emergency Trolley Items</strong><span>Trolley types and their item lists (per location)</span></a>
+                <a href="${ ui.pageLink('phsurveillance', 'equipmentItems') }"><strong>Equipment Items</strong><span>Equipment list of the current location</span></a>
                 <a href="/${ ui.contextPath() }/admin/users/role.list"><strong>OpenMRS roles</strong><span>Give module privileges to roles</span></a>
                 <a href="/${ ui.contextPath() }/admin/maintenance/settings.list?show=Patienthandover"><strong>OpenMRS settings</strong><span>All Patienthandover global properties</span></a>
             </div>
@@ -83,6 +84,28 @@
             <button type="submit" class="ph-admin-btn">Show</button>
         </form>
 
+        <% if (viewing) { %>
+            <section class="ph-admin-card ph-admin-view">
+                <h3>${ h(viewing.title) }<% if (viewing.voided) { %> <span class="ph-admin-status is-cancelled">VOIDED</span><% } %></h3>
+                <% if (viewing.voided && viewing.voidReason) { %><p class="ph-hint">Voided because: ${ h(viewing.voidReason) }</p><% } %>
+                <table class="ph-table ph-admin-meta"><tbody>
+                    <% viewing.meta.each { m -> %><tr><th>${ h(m[0]) }</th><td>${ h(m[1]) }</td></tr><% } %>
+                </tbody></table>
+                <% viewing.sections.each { s -> %>
+                    <h4>${ h(s.title) } <span class="ph-hint">(${ s.rows.size() })</span></h4>
+                    <% if (s.rows.isEmpty()) { %><p class="ph-hint">None.</p><% } else { %>
+                    <div class="ph-table-wrap"><table class="ph-table">
+                        <thead><tr><% s.headers.each { hd -> %><th>${ h(hd) }</th><% } %></tr></thead>
+                        <tbody><% s.rows.each { row -> %><tr><% row.each { c -> %><td>${ h(c ?: '') }</td><% } %></tr><% } %></tbody>
+                    </table></div>
+                    <% } %>
+                <% } %>
+                <div class="ph-admin-actions">
+                    <% if (viewing.batchKey) { %><a class="ph-admin-btn ph-admin-btn-light" href="${ ui.pageLink('phsurveillance', 'batchHandover', [batchKey: viewing.batchKey]) }">Open the attached patient handover</a><% } %>
+                    <a class="ph-admin-btn ph-admin-btn-light" href="${ tabLink('records', filters) }">Close</a>
+                </div>
+            </section>
+        <% } %>
         <% if (editing) { %>
             <form method="post" class="ph-admin-card ph-admin-edit">
                 <input type="hidden" name="tab" value="records"/><input type="hidden" name="action" value="update"/>
@@ -122,7 +145,7 @@
                             <td>${ h(r.receiver ?: '-') }</td>
                             <td>
                                 <div class="ph-admin-row-actions">
-                                    <% if (r.type == 'PATIENT') { %><a href="${ ui.pageLink('patienthandover', 'batchHandover', [batchKey: r.key]) }">View</a><% } else if (r.type != 'FLASH') { %><a href="/${ ui.contextPath() }/module/patienthandover/handoverPdf.form?type=${ r.type }&amp;key=${ r.key }">PDF</a><% } %>
+                                    <% if (r.type == 'PATIENT') { %><a href="${ ui.pageLink('phsurveillance', 'batchHandover', [batchKey: r.key]) }">View / edit</a><% } else { %><a href="${ tabLink('records', filters + [view: r.key]) }">View</a><% } %><% if (r.type != 'FLASH') { %> <a href="/${ ui.contextPath() }/module/phsurveillance/handoverPdf.form?type=${ r.type }&amp;key=${ r.key }">PDF</a><% } %>
                                     <% if (!r.voided) { %>
                                         <a href="${ tabLink('records', filters + [edit: r.key]) }">Edit</a>
                                         <details class="ph-admin-pop"><summary>Void</summary>
@@ -158,32 +181,62 @@
             <% } %>
             <% } %>
         </section>
-        <p class="ph-hint">Void hides a record everywhere and keeps it restorable. Only voided records can be deleted permanently. Item catalogues are managed on Emergency Trolley Items and Equipment Items.</p>
+        <p class="ph-hint">View opens any record from any login location, voided ones included. On a patient handover, administrators can correct the SBAR, status, receiver and team even after it was received or cancelled; every change needs a reason and is audited. Void hides a record everywhere and keeps it restorable. Only voided records can be deleted permanently. Item catalogues are managed on Emergency Trolley Items and Equipment Items.</p>
     <% } %>
 
-    <% if (tab == 'settings') { %>
-        <form method="post" class="ph-admin-card">
+    <% if (tab == 'settings') {
+        def PHONE = 'phsurveillance.deathReview.signingBaseUrl'
+        def grouped = settings.groupBy { it.group }
+        def order = ['Signing on phones (QR codes)'] + grouped.keySet().findAll { it != 'Signing on phones (QR codes)' }
+        def slug = { g -> 'set-' + g.toLowerCase().replaceAll('[^a-z0-9]+', '-') }
+    %>
+        <form method="post" class="ph-settings">
             <input type="hidden" name="tab" value="settings"/><input type="hidden" name="action" value="saveSettings"/>
             <% if (!canManageSettings) { %><div class="ph-alert ph-alert-warning">Changing settings needs the <em>Manage Global Properties</em> privilege. You can view them.</div><% } %>
-            <% settings.groupBy { it.group }.each { group, rows -> %>
-                <h3 class="ph-admin-group">${ h(group) }</h3>
-                <div class="ph-admin-settings">
-                    <% rows.each { s -> %>
-                        <div class="ph-admin-setting">
-                            <label for="gp_${ attr(s.name) }"><strong>${ h(s.label) }</strong><code>${ h(s.name) }</code></label>
+            <div class="ph-settings-layout">
+                <nav class="ph-settings-nav" aria-label="Setting groups">
+                    <% order.each { g -> if (grouped[g]) { %><a href="#${ slug(g) }">${ h(g) }<span>${ grouped[g].size() }</span></a><% } } %>
+                </nav>
+                <div class="ph-settings-body">
+                <% order.each { group -> def rows = grouped[group]; if (rows) { %>
+                    <section class="ph-settings-group${ group.startsWith('Signing on phones') ? ' is-featured' : '' }" id="${ slug(group) }">
+                        <h3>${ group.startsWith('Signing on phones') ? '&#128241; ' : '' }${ h(group) }</h3>
+                        <% rows.each { s -> %>
+                        <div class="ph-setting-row${ s.kind == 'long' ? ' is-wide' : '' }">
+                            <div class="ph-setting-text">
+                                <label for="gp_${ attr(s.name) }">${ h(s.label) }</label>
+                                <p>${ h(s.help) }${ s.exists ? '' : ' (not created yet: saving creates it)' }</p>
+                                <code title="Global property">${ h(s.name) }</code>
+                            </div>
+                            <div class="ph-setting-field">
                             <% if (s.kind == 'bool') { %>
-                                <label class="ph-admin-switch"><input type="checkbox" id="gp_${ attr(s.name) }" name="gp_${ attr(s.name) }" value="true" ${ s.value == 'true' ? 'checked="checked"' : '' } ${ canManageSettings ? '' : 'disabled="disabled"' }/> On</label>
+                                <label class="ph-switch"><input type="checkbox" id="gp_${ attr(s.name) }" name="gp_${ attr(s.name) }" value="true" ${ s.value == 'true' ? 'checked="checked"' : '' } ${ canManageSettings ? '' : 'disabled="disabled"' }/><span></span> On</label>
                             <% } else if (s.kind == 'long') { %>
                                 <textarea id="gp_${ attr(s.name) }" name="gp_${ attr(s.name) }" rows="3" ${ canManageSettings ? '' : 'disabled="disabled"' }>${ h(s.value) }</textarea>
+                            <% } else if (s.kind == 'int') { %>
+                                <input type="number" id="gp_${ attr(s.name) }" name="gp_${ attr(s.name) }" value="${ attr(s.value) }" min="0" step="1" class="is-short" ${ canManageSettings ? '' : 'disabled="disabled"' }/>
                             <% } else { %>
-                                <input type="${ s.kind == 'int' ? 'number' : 'text' }" id="gp_${ attr(s.name) }" name="gp_${ attr(s.name) }" value="${ attr(s.value) }" ${ s.kind == 'int' ? 'min="0" step="1" class="ph-admin-short"' : '' } ${ canManageSettings ? '' : 'disabled="disabled"' }/>
+                                <input type="text" id="gp_${ attr(s.name) }" name="gp_${ attr(s.name) }" value="${ attr(s.value) }" ${ s.name == PHONE ? 'placeholder="e.g. 41.186.12.34:8443 or emr.hospital.rw"' : '' } ${ canManageSettings ? '' : 'disabled="disabled"' }/>
                             <% } %>
-                            <small>${ h(s.help) }${ s.exists ? '' : ' (not created yet: saving creates it)' }</small>
+                            <% if (s.name == PHONE) {
+                                def reachNow = s.value ? s.reach : null
+                                def secure = s.value?.toLowerCase()?.startsWith('https://') %>
+                                <div class="ph-admin-reach">
+                                    <% if (!s.value) { %><span class="ph-pill is-overdue">Not set: QR codes work only on the hospital Wi-Fi</span>
+                                    <% } else if (reachNow == 'public') { %><span class="ph-pill is-received">Phones on any network</span> <span class="ph-pill ${ secure ? 'is-received' : 'is-danger' }">${ secure ? '&#128274; Encrypted (HTTPS)' : 'Not encrypted (http)' }</span>
+                                    <% } else if (reachNow == 'private') { %><span class="ph-pill is-overdue">Private address: hospital Wi-Fi only</span>
+                                    <% } else { %><span class="ph-pill is-danger">localhost: phones cannot open it</span><% } %>
+                                    <% if (s.value) { %><a href="${ attr(s.value) }/login.htm" target="_blank" rel="noopener">Test &#8599;</a><% } %>
+                                </div>
+                            <% } %>
+                            </div>
                         </div>
-                    <% } %>
+                        <% } %>
+                    </section>
+                <% } } %>
                 </div>
-            <% } %>
-            <% if (canManageSettings) { %><div class="ph-admin-actions"><button type="submit" class="ph-admin-btn">Save settings</button></div><% } %>
+            </div>
+            <% if (canManageSettings) { %><div class="ph-settings-save"><span>Changes are written to the audit log.</span><button type="submit" class="ph-admin-btn">Save settings</button></div><% } %>
         </form>
     <% } %>
 

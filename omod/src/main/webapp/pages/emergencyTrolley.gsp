@@ -1,5 +1,5 @@
 <%
-ui.decorateWith("appui","standardEmrPage"); ui.includeCss("patienthandover","patienthandover.css")
+ui.decorateWith("appui","standardEmrPage"); ui.includeCss("phsurveillance","phsurveillance.css")
 def message=session.getAttribute("trolleyMessage",String.class); def error=session.getAttribute("trolleyError",String.class)
 def completedTrolleyDraft=session.getAttribute("completedTrolleyDraft",Boolean.class) ?: false
 if(message!=null)session.setAttribute("trolleyMessage",null); if(error!=null)session.setAttribute("trolleyError",null)
@@ -8,7 +8,7 @@ def pendingHandover=binding.hasVariable("handovers")?handovers.find{it.status=="
 def canEdit=binding.hasVariable("canEdit")?binding.getVariable("canEdit"):false
 %>
 <script>var breadcrumbs=[{icon:"icon-home",link:'/'+OPENMRS_CONTEXT_PATH+'/index.htm'},{label:"Emergency Trolley"}];</script>
-<div class="ph-page">${ui.includeFragment("patienthandover","handoverNavigation",[activeTab:"trolley"])}
+<div class="ph-page">${ui.includeFragment("phsurveillance","handoverNavigation",[activeTab:"trolley"])}
 <datalist id="trolleyProviderChoices">
 <%providers.each{p->if(!p.retired){%>
 <option value="${p.name}" data-provider-id="${p.providerId}">
@@ -64,7 +64,7 @@ def canEdit=binding.hasVariable("canEdit")?binding.getVariable("canEdit"):false
 </label>
 <div class="ph-team-builder">
 <strong>Sending team</strong>
-<p>Current logged-in user is included and signed automatically.</p>
+${ ui.includeFragment("phsurveillance", "signMethodChoice") }
 <div id="trolleySenders">
 </div>
 <button type="button" onclick="addTrolleyMember('trolleySenders','outgoingProviderIds')">Add sender</button>
@@ -112,7 +112,7 @@ def canEdit=binding.hasVariable("canEdit")?binding.getVariable("canEdit"):false
 <%}else if(items.isEmpty()){%>
 <div class="ph-alert ph-alert-info">No trolley items exist. Open Emergency Trolley Items to add or upload the permanent list.</div>
 <%}else if(!canCreate){%>
-<div class="ph-alert ph-alert-info">You need the Patient Handover: Create privilege to make an emergency trolley handover.</div>
+<div class="ph-alert ph-alert-info">You need the PH Surveillance: Create privilege to make an emergency trolley handover.</div>
 <%}else if(pendingHandover!=null){%>
 <div class="ph-alert ph-alert-info">A pending trolley handover already exists. It must be received, corrected, or cancelled before a new trolley handover can be made.</div>
 <%}%>
@@ -123,25 +123,10 @@ def canEdit=binding.hasVariable("canEdit")?binding.getVariable("canEdit"):false
 <button type="button" id="togglePendingTrolleyItems" onclick="toggleAllPendingTrolleyItems()">View All Items</button>
 </div>
 <p>
-<strong>${pendingHandover.transactionReference}</strong> | ${pendingHandover.shift}<%if(teamMode){%> | Senders: ${sendersSigned}/${sendersTotal} | Receivers: ${receiversSigned}/${receiversTotal} <button type="button" onclick="toggleTrolleyTeam()">View members</button>
+<strong>${pendingHandover.transactionReference}</strong> | ${pendingHandover.shift}<%if(teamMode){%> | Senders: ${sendersSigned}/${sendersTotal} | Receivers: ${receiversSigned}/${receiversTotal} <a href="#team">Signatures &darr;</a>
 <%}else{%> | Receiving Provider: ${pendingHandover.receivingProvider?.name}<%}%>
 </p>
-<%if(teamMode){%>
-<div id="trolleyTeamMembers" class="ph-team-members" style="display:none">
-<div>
-<h4>Sending team</h4>
-<%handoverTeam.findAll{it.role=='OUTGOING'&&!it.voided}.each{m->%>
-<div>${m.person?.personName?.fullName} — ${m.signed?'Signed '+(m.dateSigned?:''):'Pending signature'}</div>
-<%}%>
-</div>
-<div>
-<h4>Receiving team</h4>
-<%handoverTeam.findAll{it.role=='RECEIVING'&&!it.voided}.each{m->%>
-<div>${m.person?.personName?.fullName} — ${m.signed?'Signed '+(m.dateSigned?:''):'Pending signature'}</div>
-<%}%>
-</div>
-</div>
-<%}%>
+<%if(teamMode){%>${ ui.includeFragment("phsurveillance", "teamSignatures", [type: "TROLLEY", key: pendingHandover.uuid, team: handoverTeam, open: pendingHandover.status == 'PENDING']) }<%}%>
 <div class="ph-table-scroll">
 <table class="ph-table ph-compact-table">
 <thead>
@@ -163,7 +148,7 @@ def canEdit=binding.hasVariable("canEdit")?binding.getVariable("canEdit"):false
 <td>${x.minimumQuantitySnapshot?:'-'}</td><td>${x.maximumQuantitySnapshot?:'-'}</td><td>${x.expirationDateSnapshot?ui.formatDatePretty(x.expirationDateSnapshot):'No expiry'}</td>
 <td>${x.note?:'-'}</td>
 <td>
-<%if(canEdit){%>
+<%if(canEdit&&!(binding.hasVariable('contentLocked')&&contentLocked)){%>
 <details class="ph-edit-panel">
 <summary>Edit</summary>
 <form method="post">
@@ -189,15 +174,16 @@ def canEdit=binding.hasVariable("canEdit")?binding.getVariable("canEdit"):false
 <div id="pendingTrolleyPagination" class="ph-editor-pagination">
 </div>
 <%if((teamMode&&canSignTeam)||(!teamMode&&canReceive)){%>
-<form method="post">
+<span class="ph-sign-group"><form method="post">
 <input type="hidden" name="action" value="receiveHandover"/>
 <input type="hidden" name="handoverUuid" value="${pendingHandover.uuid}"/>
-<button>${teamMode?(teamSignatureRole=='OUTGOING'?'Sign as sending team member':'Mark my receipt'):'Mark Entire Trolley Handover as Received'}</button>
+<button>${teamMode?(teamSignatureRole=='OUTGOING'?'Sign as a sender':'Sign as a receiver'):'Mark Entire Trolley Handover as Received'}</button>
 </form>
+<%if(teamMode){%>${ ui.includeFragment("phsurveillance", "signOptions", [type: "TROLLEY", key: pendingHandover.uuid, personId: org.openmrs.api.context.Context.getAuthenticatedUser()?.person?.personId, signed: false, open: true]) }<%}%></span>
 <%}else if(teamMode){%>
 <div class="ph-alert ph-alert-info">Awaiting the next assigned team member. Receivers sign after all senders.</div>
 <%}%>
-<%if(canEdit&&teamMode){%>
+<%if(canEdit&&teamMode&&handoverTeam.any{!it.signed&&!it.voided}){%>
 <button type="button" onclick="document.getElementById('editTrolleyTeam').showModal()">Edit team members</button>
 <dialog id="editTrolleyTeam" class="ph-edit-dialog ph-team-dialog">
 <form method="post">

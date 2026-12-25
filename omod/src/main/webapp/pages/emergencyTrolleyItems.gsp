@@ -1,10 +1,10 @@
 <%
-ui.decorateWith("appui","standardEmrPage");ui.includeCss("patienthandover","patienthandover.css")
+ui.decorateWith("appui","standardEmrPage");ui.includeCss("phsurveillance","phsurveillance.css")
 def message=session.getAttribute("trolleyItemsMessage",String.class);def error=session.getAttribute("trolleyItemsError",String.class)
 if(message!=null)session.setAttribute("trolleyItemsMessage",null);if(error!=null)session.setAttribute("trolleyItemsError",null)
 %>
 <script>var breadcrumbs=[{icon:"icon-home",link:'/'+OPENMRS_CONTEXT_PATH+'/index.htm'},{label:"Emergency Trolley Items"}];</script>
-<div class="ph-page">${ui.includeFragment("patienthandover","handoverNavigation",[activeTab:"trolleyItems"])}
+<div class="ph-page">${ui.includeFragment("phsurveillance","handoverNavigation",[activeTab:"trolleyItems"])}
 <%if(message){%>
 <div class="ph-alert ph-alert-success ph-dismissible">${message}<button type="button" onclick="dismissNotice(this)" aria-label="Dismiss">&times;</button>
 </div>
@@ -71,7 +71,7 @@ if(message!=null)session.setAttribute("trolleyItemsMessage",null);if(error!=null
 </label>
 <input type="file" name="trolleyFile" accept=".xlsx,.csv" required/>
 <button>Upload Items</button>
-<a class="ph-template-link" href="${ui.resourceLink('patienthandover','templates/emergency-trolley-items-template.csv')}">Download Upload Template</a>
+<a class="ph-template-link" href="${ui.resourceLink('phsurveillance','templates/emergency-trolley-items-template.csv')}">Download Upload Template</a>
 <small>Existing item names are skipped. Uploading never removes items.</small>
 </form>
 </section>
@@ -79,9 +79,9 @@ if(message!=null)session.setAttribute("trolleyItemsMessage",null);if(error!=null
 <h3>${selectedTrolley ? selectedTrolley.trolleyName + ' Item List' : 'Current Trolley List'}</h3>
 <div class="ph-list-actions">
 <%if(viewAll){%>
-<a class="ph-button-link" href="${ui.pageLink('patienthandover','emergencyTrolleyItems')}">Show 10 Items Per Page</a>
+<a class="ph-button-link" href="${ui.pageLink('phsurveillance','emergencyTrolleyItems')}">Show 10 Items Per Page</a>
 <%}else{%>
-<a class="ph-button-link" href="${ui.pageLink('patienthandover','emergencyTrolleyItems',[viewAll:true,trolleyId:selectedTrolley?.id])}">View All Items</a>
+<a class="ph-button-link" href="${ui.pageLink('phsurveillance','emergencyTrolleyItems',[viewAll:true,trolleyId:selectedTrolley?.id])}">View All Items</a>
 <%}%>
 </div>
 <div class="ph-table-scroll">
@@ -130,7 +130,7 @@ if(message!=null)session.setAttribute("trolleyItemsMessage",null);if(error!=null
 </table>
 </div>
 </section>
-${ui.includeFragment("patienthandover","pagination",[pageName:"emergencyTrolleyItems",currentPage:binding.hasVariable('itemCurrentPage')?itemCurrentPage:1,totalPages:binding.hasVariable('itemTotalPages')?itemTotalPages:1,totalItems:binding.hasVariable('itemTotalItems')?itemTotalItems:0,parameters:[viewAll:false,trolleyId:selectedTrolley?.id]])}
+${ui.includeFragment("phsurveillance","pagination",[pageName:"emergencyTrolleyItems",currentPage:binding.hasVariable('itemCurrentPage')?itemCurrentPage:1,totalPages:binding.hasVariable('itemTotalPages')?itemTotalPages:1,totalItems:binding.hasVariable('itemTotalItems')?itemTotalItems:0,parameters:[viewAll:false,trolleyId:selectedTrolley?.id]])}
 <%}%>
 </div>
 <script>function dismissNotice(button){var box=button.parentNode;if(box)box.style.display='none';}</script>

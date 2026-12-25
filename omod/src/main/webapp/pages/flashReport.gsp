@@ -1,10 +1,12 @@
 <%
     ui.decorateWith("appui", "standardEmrPage")
-    ui.includeCss("patienthandover", "patienthandover.css")
-    ui.includeJavascript("patienthandover", "flash-report.js")
+    ui.includeCss("phsurveillance", "phsurveillance.css")
+    ui.includeJavascript("phsurveillance", "flash-report.js")
     def h = { value -> value == null ? '' : ui.escapeHtml(value.toString()) }
     def attr = { value -> value == null ? '' : ui.escapeAttribute(value.toString()) }
     def hospital = scope == 'HOSPITAL'
+    def exportQuery = "?date=" + ui.urlEncode(date) + "&shift=" + ui.urlEncode(shift) + "&scope=" + (hospital ? 'HOSPITAL' : 'WARD')
+    def exportBase = "/" + ui.contextPath() + "/module/phsurveillance/flashReport"
 %>
 <script type="text/javascript">
     var breadcrumbs = [
@@ -14,7 +16,7 @@
 </script>
 
 <div class="ph-page">
-    ${ ui.includeFragment("patienthandover", "handoverNavigation", [ activeTab: "flash" ]) }
+    ${ ui.includeFragment("phsurveillance", "handoverNavigation", [ activeTab: "flash" ]) }
     <h2>Daily Hospital Flash Report</h2>
     <p class="ph-location-card">${ hospital ? 'Whole hospital' : 'Ward: <strong>' + h(currentLocation?.name ?: '-') + '</strong> (and its sub-locations)' }</p>
 
@@ -48,6 +50,10 @@
                     <button type="button" class="ph-btn-ghost" onclick="toggleAllFlashCards(false)">Collapse all</button>
                 <% } %>
                 <% if (!reports.isEmpty()) { %>
+                    <span class="ph-flash-downloads">
+                        <a class="ph-btn-secondary" href="${ exportBase }Pdf.form${ exportQuery }" download title="The flash report only, as PDF">&#8595; PDF</a>
+                        <a class="ph-btn-secondary" href="${ exportBase }Csv.form${ exportQuery }" download title="The flash report only, for Excel">&#8595; Excel (CSV)</a>
+                    </span>
                     <button type="button" class="ph-btn-primary" onclick="copyFlashText(document.getElementById('flashReportText').value, this)">${ hospital ? 'Copy whole hospital report' : 'Copy report' }</button>
                 <% } %>
             </div>
@@ -58,7 +64,7 @@
         <% } else { %>
             <div class="ph-flash-cards">
             <% reports.each { r -> %>
-                ${ ui.includeFragment("patienthandover", "flashReportCard", [report: r, detail: details[r.id], open: false, showHandover: true]) }
+                ${ ui.includeFragment("phsurveillance", "flashReportCard", [report: r, detail: details[r.id], open: false, showHandover: true]) }
             <% } %>
             </div>
         <% } %>

@@ -1,6 +1,6 @@
 <%
     ui.decorateWith("appui", "standardEmrPage")
-    ui.includeCss("patienthandover", "patienthandover.css")
+    ui.includeCss("phsurveillance", "phsurveillance.css")
     def h = { value -> value == null ? '' : ui.escapeHtml(value.toString()) }
     def attr = { value -> value == null ? '' : ui.escapeAttribute(value.toString()) }
     def message = session.getAttribute("labTatTargetsMessage", String.class)
@@ -14,14 +14,15 @@
 <script type="text/javascript">
     var breadcrumbs = [
         { icon: "icon-home", link: '/' + OPENMRS_CONTEXT_PATH + '/index.htm' },
+        { label: "Laboratory Data", link: '${ ui.pageLink("phsurveillance", "laboratoryData") }' },
         { label: "Lab TAT Targets" }
     ];
 </script>
 
 <div class="ph-page ph-tat-page">
-    ${ ui.includeFragment("patienthandover", "handoverNavigation", [ activeTab: "labTatTargets" ]) }
+    ${ ui.includeFragment("phsurveillance", "handoverNavigation", [ activeTab: "labTatTargets", section: "labData" ]) }
 
-    <header class="ph-tat-header">
+    <div class="ph-tat-header">
         <div>
             <h2>Lab TAT Targets</h2>
             <p class="ph-hint">Each test has its own target turnaround time, counted from when the lab technician generates the lab code (sample received) until the result is recorded.</p>
@@ -31,11 +32,11 @@
             <div class="ph-tat-stat"><span>${ ownTargets }</span><small>with own target</small></div>
             <div class="ph-tat-stat"><span>${ h(defaultText) }</span><small>default</small></div>
         </div>
-    </header>
+    </div>
 
     <% if (message) { %><div class="ph-alert ph-alert-success ph-dismissible">${ h(message) }<button type="button" onclick="this.parentNode.remove()" aria-label="Dismiss">&times;</button></div><% } %>
     <% if (error) { %><div class="ph-alert ph-alert-error ph-dismissible">${ h(error) }<button type="button" onclick="this.parentNode.remove()" aria-label="Dismiss">&times;</button></div><% } %>
-    <% if (!canManage) { %><div class="ph-alert ph-alert-warning">You can view the targets. Changing them needs the <em>Patient Handover: Manage</em> privilege.</div><% } %>
+    <% if (!canManage) { %><div class="ph-alert ph-alert-warning">You can view the targets. Changing them needs the <em>PH Surveillance: Manage</em> privilege.</div><% } %>
 
     <div class="ph-tat-cards">
         <form method="post" class="ph-tat-card" onsubmit="return phTatCheck(this)">
@@ -69,7 +70,7 @@
                 <option value="own" ${ show == 'own' ? 'selected="selected"' : '' }>Only tests with their own target</option>
             </select>
             <button type="submit" class="ph-tat-btn ph-tat-btn-light">Search</button>
-            <% if (q || show == 'own') { %><a class="ph-tat-clear-link" href="${ ui.pageLink('patienthandover', 'labTatTargets') }">Clear</a><% } %>
+            <% if (q || show == 'own') { %><a class="ph-tat-clear-link" href="${ ui.pageLink('phsurveillance', 'labTatTargets') }">Clear</a><% } %>
             <span class="ph-tat-count">${ tatTotalItems } test${ tatTotalItems == 1 ? '' : 's' }<% if (tatTotalPages > 1) { %> &middot; page ${ tatCurrentPage } of ${ tatTotalPages }<% } %></span>
         </form>
 
@@ -104,7 +105,7 @@
                 </table>
             </div>
             <div class="ph-tat-footer">
-                ${ ui.includeFragment("patienthandover", "pagination", [pageName: "labTatTargets", currentPage: tatCurrentPage, totalPages: tatTotalPages, totalItems: tatTotalItems, itemLabel: "test", parameters: [q: q, show: show]]) }
+                ${ ui.includeFragment("phsurveillance", "pagination", [pageName: "labTatTargets", currentPage: tatCurrentPage, totalPages: tatTotalPages, totalItems: tatTotalItems, itemLabel: "test", parameters: [q: q, show: show]]) }
                 <% if (canManage) { %><button type="submit" class="ph-tat-btn">Save targets on this page</button><% } %>
             </div>
         </form>

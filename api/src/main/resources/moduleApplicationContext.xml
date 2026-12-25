@@ -23,18 +23,18 @@
   		    http://www.springframework.org/schema/util
   		    http://www.springframework.org/schema/util/spring-util-3.0.xsd">
 
-    <context:component-scan base-package="org.openmrs.module.patienthandover" />
+    <context:component-scan base-package="org.openmrs.module.phsurveillance" />
 
     <!-- Wraps PatienthandoverService methods in DB transactions and OpenMRS interceptors,
     which set audit info like dateCreated, changedBy, etc.-->
-    <bean id="patienthandover.PatienthandoverService"
+    <bean id="phsurveillance.PatienthandoverService"
             class="org.springframework.transaction.interceptor.TransactionProxyFactoryBean">
         <property name="transactionManager">
             <ref bean="transactionManager" />
         </property>
         <property name="target">
-            <bean class="org.openmrs.module.patienthandover.api.impl.PatienthandoverServiceImpl">
-                <property name="dao" ref="patienthandover.PatienthandoverDao" />
+            <bean class="org.openmrs.module.phsurveillance.api.impl.PatienthandoverServiceImpl">
+                <property name="dao" ref="phsurveillance.PatienthandoverDao" />
             </bean>
         </property>
         <property name="preInterceptors">
@@ -50,8 +50,8 @@
     <bean parent="serviceContext">
         <property name="moduleService">
             <list>
-                <value>org.openmrs.module.patienthandover.api.PatienthandoverService</value>
-                <ref bean="patienthandover.PatienthandoverService" />
+                <value>org.openmrs.module.phsurveillance.api.PatienthandoverService</value>
+                <ref bean="phsurveillance.PatienthandoverService" />
             </list>
         </property>
     </bean>

@@ -1,13 +1,13 @@
 <%
     ui.decorateWith("appui", "standardEmrPage")
-    ui.includeCss("patienthandover", "patienthandover.css")
-    ui.includeJavascript("patienthandover", "lab-dashboard.js")
+    ui.includeCss("phsurveillance", "phsurveillance.css")
+    ui.includeJavascript("phsurveillance", "lab-dashboard.js")
     def h = { value -> value == null ? '' : ui.escapeHtml(value.toString()) }
     def attr = { value -> value == null ? '' : ui.escapeAttribute(value.toString()) }
     def base = [from: from, to: to]
     if (wardId) base.wardId = wardId
-    def link = { changes -> ui.pageLink('patienthandover', 'laboratoryDashboard', base + changes) }
-    def reportLink = { code -> ui.pageLink('patienthandover', 'laboratoryReports', [report: code, from: from, to: to] + (wardId ? [wardId: wardId] : [:])) }
+    def link = { changes -> ui.pageLink('phsurveillance', 'laboratoryDashboard', base + changes) }
+    def reportLink = { code -> ui.pageLink('phsurveillance', 'laboratoryReports', [report: code, from: from, to: to] + (wardId ? [wardId: wardId] : [:])) }
     def tableView = { title, headers, rows ->
         def out = new StringBuilder('<details class="ph-viz-table"><summary>Show as table</summary><table class="ph-table ph-compact-table"><thead><tr>')
         headers.each { out << '<th>' << h(it) << '</th>' }
@@ -20,12 +20,12 @@
 <script type="text/javascript">
     var breadcrumbs = [
         { icon: "icon-home", link: '/' + OPENMRS_CONTEXT_PATH + '/index.htm' },
-        { label: "Laboratory Dashboard" }
+        { label: "Laboratory Data" }
     ];
 </script>
 
 <div class="ph-page ph-lab-dash">
-    ${ ui.includeFragment("patienthandover", "handoverNavigation", [ activeTab: "laboratoryDashboard" ]) }
+    ${ ui.includeFragment("phsurveillance", "handoverNavigation", [ activeTab: "laboratoryDashboard", section: "labData" ]) }
     <div class="ph-lab-dash-head">
         <h2>Laboratory Dashboard</h2>
         <span class="ph-hint">${ h(wardName) } &middot; ${ h(from) }${ from != to ? ' to ' + h(to) : '' }</span>
@@ -60,7 +60,7 @@
         <a class="ph-kpi" href="${ reportLink('tat') }"><span class="ph-kpi-label">Average TAT</span><span class="ph-kpi-value">${ d.averageTat }</span><span class="ph-kpi-sub">median ${ d.medianTat } &middot; ${ d.withinTarget }% within target</span></a>
         <a class="ph-kpi" href="${ reportLink('positive') }"><span class="ph-kpi-label">Positive results</span><span class="ph-kpi-value">${ d.positive }</span><span class="ph-kpi-sub">positivity ${ d.positivityRate }%</span></a>
         <a class="ph-kpi" href="${ reportLink('negative') }"><span class="ph-kpi-label">Negative results</span><span class="ph-kpi-value">${ d.negative }</span><span class="ph-kpi-sub">of ${ d.positive + d.negative } positive/negative tests</span></a>
-        <a class="ph-kpi" href="${ reportLink('positive') }"><span class="ph-kpi-label">Malaria tested / positive</span><span class="ph-kpi-value">${ d.malariaTested } <small>/</small> ${ d.malariaPositive }</span><span class="ph-kpi-sub">positivity ${ d.malariaPositivity }%</span></a>
+        <a class="ph-kpi" href="${ reportLink('positive') }"><span class="ph-kpi-label">Malaria tested / positive</span><span class="ph-kpi-value">${ d.malariaTested } <small>/</small> ${ d.malariaPositive }</span><span class="ph-kpi-sub">positivity ${ d.malariaPositivity }% &middot; RDT + thick/thin smear</span></a>
         <div class="ph-kpi ${ d.critical > 0 ? 'is-critical' : '' }"><span class="ph-kpi-label">Critical values reported</span><span class="ph-kpi-value">${ d.critical }</span><span class="ph-kpi-sub">${ d.critical > 0 ? '&#9888; beyond critical limits' : 'beyond critical limits' }</span></div>
         <a class="ph-kpi" href="${ reportLink('abnormal') }"><span class="ph-kpi-label">Abnormal results</span><span class="ph-kpi-value">${ d.abnormal }</span><span class="ph-kpi-sub">outside normal range</span></a>
     </section>
@@ -108,7 +108,7 @@
 
         <section class="ph-card ph-viz-card">
             <h3 class="ph-viz-title">Results within target TAT</h3>
-            <p class="ph-hint">Most requested tests; TAT from lab code to result, each test against its own target (${ d.targetHours } if none set). <a href="${ ui.pageLink('patienthandover', 'labTatTargets') }">Set targets</a></p>
+            <p class="ph-hint">Most requested tests; TAT from lab code to result, each test against its own target (${ d.targetHours } if none set). <a href="${ ui.pageLink('phsurveillance', 'labTatTargets') }">Set targets</a></p>
             <div id="chartTat" class="ph-meters"></div>
             ${ tableView('TAT', ['Test', 'Answered', 'Average TAT', 'Target', '% within target'], d.tatByTestView) }
         </section>

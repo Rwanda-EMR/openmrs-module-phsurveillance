@@ -2,13 +2,32 @@
     // Module navigation as a collapsible sidebar on the left. Hidden by default (slim rail); the
     // Menu button opens it and choosing a link closes it again. On small screens it is a drawer.
     def activeTab = config.activeTab ?: "dashboard"
-    def groups = [
+    // Laboratory Data (its own Home app) has its own menu: dashboard, reports and TAT only.
+    def labData = config.section == 'labData'
+    // Laboratory Data has few links: shown as a bar above the page, no side menu.
+    def labLinks = [
+            [tab: 'laboratoryDashboard', page: 'laboratoryDashboard', label: 'Dashboard'],
+            [tab: 'laboratoryReports', page: 'laboratoryReports', label: 'Laboratory Reports'],
+            [tab: 'laboratoryPatient', page: 'laboratoryReports', params: [report: 'patientOrders'], label: 'Patient lab report'],
+            [tab: 'laboratoryAnswers', page: 'laboratoryReports', params: [report: 'testAnswers'], label: 'Answers by test'],
+            [tab: 'laboratoryTat', page: 'laboratoryReports', params: [report: 'tat'], label: 'Laboratory TAT'],
+            [tab: 'labTatTargets', page: 'labTatTargets', label: 'TAT Targets']]
+    // Death Review (its own Home app) has its own bar too: Under 5 or Maternal.
+    def deathReview = config.section == 'deathReview'
+    def deathType = config.reviewType == 'MATERNAL' ? 'MATERNAL' : 'CHILD'
+    def deathLinks = [
+            [tab: 'todo', page: 'deathReviews', params: [tab: 'todo', type: deathType], label: 'Deaths to review'],
+            [tab: 'open', page: 'deathReviews', params: [tab: 'open', type: deathType], label: 'In progress'],
+            [tab: 'mine', page: 'deathReviews', params: [tab: 'mine', type: deathType], label: 'Awaiting my signature'],
+            [tab: 'done', page: 'deathReviews', params: [tab: 'done', type: deathType], label: 'Completed']]
+    if (deathReview) labData = false
+    def groups = (labData || deathReview) ? [] : [
         [key: 'patient', title: 'Patient handover', links: [
-            [tab: 'dashboard', page: 'handoverDashboard', label: ui.message('patienthandover.dashboard.title')],
-            [tab: 'make', page: 'locationHandover', label: ui.message('patienthandover.make.title')],
-            [tab: 'saved', page: 'savedHandovers', label: ui.message('patienthandover.saved.title')],
+            [tab: 'dashboard', page: 'handoverDashboard', label: ui.message('phsurveillance.dashboard.title')],
+            [tab: 'make', page: 'locationHandover', label: ui.message('phsurveillance.make.title')],
+            [tab: 'saved', page: 'savedHandovers', label: ui.message('phsurveillance.saved.title')],
             [tab: 'flash', page: 'flashReport', label: 'Daily Flash Report'],
-            [tab: 'audit', page: 'handoverReport', label: ui.message('patienthandover.audit.title')]]],
+            [tab: 'audit', page: 'handoverReport', label: ui.message('phsurveillance.audit.title')]]],
         [key: 'pharmacy', title: 'Pharmacy', links: [
             [tab: 'pharmacy', page: 'pharmacyHandover', label: 'Pharmacy Handover'],
             [tab: 'pharmacyReport', page: 'pharmacyHandoverReport', label: 'Saved Pharmacy Handovers']]],
@@ -22,18 +41,32 @@
             [tab: 'equipmentReport', page: 'equipmentHandoverReport', label: 'Equipment Report']]],
         [key: 'laboratory', title: 'Laboratory', links: [
             [tab: 'laboratory', page: 'laboratoryHandover', label: 'Laboratory Handover'],
-            [tab: 'laboratoryReport', page: 'laboratoryHandoverReport', label: 'Laboratory Handover Report'],
-            [tab: 'laboratoryDashboard', page: 'laboratoryDashboard', label: 'Laboratory Dashboard'],
-            [tab: 'laboratoryReports', page: 'laboratoryReports', label: 'Laboratory Reports'],
-            [tab: 'labTatTargets', page: 'labTatTargets', label: 'Lab TAT Targets']]]
+            [tab: 'laboratoryReport', page: 'laboratoryHandoverReport', label: 'Laboratory Handover Report']]]
     ]
-    // Administration is only shown to module administrators.
-    if (org.openmrs.api.context.Context.hasPrivilege('Patient Handover: Administer')) {
-        groups << [key: 'admin', title: 'Administration', links: [
-            [tab: 'admin', page: 'handoverAdmin', label: 'Handover Administration']]]
+    // Administration: module administrators, plus Form Workspaces for users who may manage them.
+    def adminLinks = []
+    if (!labData && org.openmrs.api.context.Context.hasPrivilege('PH Surveillance: Administer')) {
+        adminLinks << [tab: 'admin', page: 'handoverAdmin', label: 'Handover Administration']
+        adminLinks << [tab: 'flashTemplates', page: 'flashTemplates', label: 'Flash Report Templates']
     }
+    if (!labData && org.openmrs.api.context.Context.hasPrivilege('PH Surveillance: Manage Form Workspaces'))
+        adminLinks << [tab: 'formWorkspaces', page: 'formWorkspaces', label: 'Form Workspaces']
+    if (adminLinks)
+        groups << [key: 'admin', title: 'Administration', links: adminLinks]
     def activeLabel = groups.collectMany { it.links }.find { it.tab == activeTab }?.label ?: 'Menu'
 %>
+<% if (deathReview) { %>
+<nav class="ph-labnav ph-drnav ph-drnav-${ deathType == 'MATERNAL' ? 'maternal' : 'child' }" aria-label="${ deathType == 'MATERNAL' ? 'Maternal Death Review' : 'Under 5 Death Review' }">
+    <span class="ph-labnav-title">${ deathType == 'MATERNAL' ? '&#129328; Maternal Death Review <small>MPCDSR</small>' : '&#128118; Under 5 Death Review <small>MPCDSR</small>' }</span>
+    <% deathLinks.each { l -> %><a href="${ ui.pageLink('phsurveillance', l.page, (l.params ?: [:]) + (config.period ?: [:])) }" class="${ l.tab == activeTab ? 'is-active' : '' }" ${ l.tab == activeTab ? 'aria-current="page"' : '' }>${ ui.escapeHtml(l.label) }<% if (config.counts) { def n = config.counts[deathLinks.indexOf(l)]; if (n) { %> <span class="ph-drnav-count${ l.tab == 'mine' ? ' is-mine' : '' }">${ n }</span><% } } %></a><% } %>
+    <a class="ph-drnav-other" href="${ ui.pageLink('phsurveillance', 'deathReviews', [type: deathType == 'MATERNAL' ? 'CHILD' : 'MATERNAL']) }" title="Open the other death reviews">${ deathType == 'MATERNAL' ? 'Under 5 reviews &rarr;' : 'Maternal reviews &rarr;' }</a>
+</nav>
+<% } else if (labData) { %>
+<nav class="ph-labnav" aria-label="Laboratory Data">
+    <span class="ph-labnav-title">&#128300; Laboratory Data</span>
+    <% labLinks.each { l -> %><a href="${ ui.pageLink('phsurveillance', l.page, l.params ?: [:]) }" class="${ l.tab == activeTab ? 'is-active' : '' }" ${ l.tab == activeTab ? 'aria-current="page"' : '' }>${ ui.escapeHtml(l.label) }</a><% } %>
+</nav>
+<% } else { %>
 <aside id="phSideNav" class="ph-navigation ph-sidenav" aria-label="Handover menu">
     <div class="ph-sidenav-head">
         <button type="button" class="ph-sidenav-toggle" onclick="phToggleSideNav()" aria-controls="phSideNavBody" aria-expanded="true" title="Show or hide the menu">
@@ -49,7 +82,7 @@
                 <summary>${ ui.escapeHtml(g.title) }</summary>
                 <ul>
                     <% g.links.each { l -> %>
-                        <li class="${ l.tab == activeTab ? 'active' : '' }"><a href="${ ui.pageLink('patienthandover', l.page) }" ${ l.tab == activeTab ? 'aria-current="page"' : '' }>${ ui.escapeHtml(l.label) }</a></li>
+                        <li class="${ l.tab == activeTab ? 'active' : '' }"><a href="${ ui.pageLink('phsurveillance', l.page, l.params ?: [:]) }" ${ l.tab == activeTab ? 'aria-current="page"' : '' }>${ ui.escapeHtml(l.label) }</a></li>
                     <% } %>
                 </ul>
             </details>
@@ -60,7 +93,7 @@
 <button type="button" class="ph-sidenav-mobile-open" onclick="phToggleSideNav(true)">&#9776; ${ ui.escapeHtml(activeLabel) }</button>
 <script type="text/javascript">
 (function () {
-    var KEY = 'patienthandoverSideNav';
+    var KEY = 'phsurveillanceSideNav';
     var body = document.body;
     var nav = document.getElementById('phSideNav');
     function apply(open) {
@@ -105,3 +138,4 @@
     window.addEventListener('resize', place);
 })();
 </script>
+<% } %>

@@ -1,6 +1,6 @@
 <%
     ui.decorateWith("appui", "standardEmrPage")
-    ui.includeCss("patienthandover", "patienthandover.css")
+    ui.includeCss("phsurveillance", "phsurveillance.css")
     def savedError = binding.hasVariable('savedError') ? binding.getVariable('savedError') : null
     def currentLocation = binding.hasVariable('currentLocation') ? binding.getVariable('currentLocation') : null
     def careSetting = binding.hasVariable('careSetting') ? binding.getVariable('careSetting') : 'ALL'
@@ -14,15 +14,15 @@
 <script type="text/javascript">
 var breadcrumbs = [
     { icon: "icon-home", link: '/' + OPENMRS_CONTEXT_PATH + '/index.htm' },
-    { label: "${ ui.message('patienthandover.saved.title') }" }
+    { label: "${ ui.message('phsurveillance.saved.title') }" }
 ];
 </script>
 <div class="ph-page">
-    ${ ui.includeFragment("patienthandover", "handoverNavigation", [activeTab: "saved"]) }
+    ${ ui.includeFragment("phsurveillance", "handoverNavigation", [activeTab: "saved"]) }
     <% if (savedError != null) { %><div class="ph-alert ph-alert-error">${ savedError }</div><% } %>
     <% if (currentLocation != null) { %>
         <p><strong>Location:</strong> ${ currentLocation.name }</p>
-        <form method="get" class="ph-filter-bar" action="${ ui.pageLink('patienthandover', 'savedHandovers') }">
+        <form method="get" class="ph-filter-bar" action="${ ui.pageLink('phsurveillance', 'savedHandovers') }">
             <div class="ph-filter-field"><label>From:</label><input type="date" name="fromDate" value="${ fromDate }"/></div>
             <div class="ph-filter-field"><label>To:</label><input type="date" name="toDate" value="${ toDate }"/></div>
             <div class="ph-filter-field"><label>Care Setting:</label><select name="careSetting">
@@ -41,8 +41,8 @@ var breadcrumbs = [
             <p>No saved handovers match the selected filters.</p>
         <% } else { %>
             <table class="ph-table"><thead><tr><th>No</th><th>Transaction</th><th>Date</th><th>Patients</th><th>Setting</th><th>Shift</th><th>Team Members</th><th>Status</th><th>Received Time</th><th>Flash report</th><th>Action</th></tr></thead><tbody>
-            <% int row = 0; batches.each { batchEntry -> row++; def first = batchEntry.value[0]; def team=teamsByBatch[batchEntry.key]?:[]; def senders=team.findAll{it.role=='OUTGOING'&&!it.voided}; def receivers=team.findAll{it.role=='RECEIVING'&&!it.voided} %>
-                <tr><td>${ row }</td><td><strong>${ first.transactionReference }</strong></td><td>${ first.dateCreated }</td><td>${ batchEntry.value.size() }</td><td>${ first.careSetting }</td><td>${ first.shift }</td><td><%if(!team.isEmpty()){%><details class="ph-members-details"><summary>View members</summary><div class="ph-team-popover"><button type="button" class="ph-team-popover-close" onclick="this.closest('details').removeAttribute('open')">Close</button><section><h4>Sending Team <span>${senders.count{it.signed}}/${senders.size()}</span></h4><%senders.each{member->%><div class="ph-member-status ${member.signed?'is-signed':'is-pending'}"><span>${member.person?.personName?.fullName}</span><small>${member.signed?'Signed '+(member.dateSigned?:''):'Pending signature'}</small></div><%}%></section><section><h4>Receiving Team <span>${receivers.count{it.signed}}/${receivers.size()}</span></h4><%receivers.each{member->%><div class="ph-member-status ${member.signed?'is-signed':'is-pending'}"><span>${member.person?.personName?.fullName}</span><small>${member.signed?'Signed '+(member.dateSigned?:''):'Pending signature'}</small></div><%}%></section></div></details><%}else{%><span class="ph-legacy-team">${first.creator?.person?.personName?.fullName?:'-'} → ${first.receivingProvider?.name?:'Unassigned'}</span><%}%></td><td>${ first.status }</td><td>${ first.cancelled ? first.dateCancelled : (first.acknowledged ? first.dateAcknowledged : '-') }</td><td>${ binding.hasVariable('flashAttached') && flashAttached[batchEntry.key] ? '<a class="ph-chip" href="' + ui.pageLink('patienthandover', 'batchHandover', [batchKey: batchEntry.key]) + '#flash">Attached</a>' : '<span class="ph-hint">-</span>' }</td><td><div class="ph-report-actions"><a class="ph-button-link" href="${ ui.pageLink('patienthandover', 'batchHandover', [batchKey: batchEntry.key]) }">View</a><a class="ph-button-link" href="${ openmrsContextPath }/module/patienthandover/handoverPdf.form?type=PATIENT&amp;key=${ batchEntry.key }">Download PDF</a></div></td></tr>
+            <% int row = 0; def signImgs = org.openmrs.api.context.Context.getService(org.openmrs.util.OpenmrsClassLoader.getInstance().loadClass('org.openmrs.module.phsurveillance.api.PatienthandoverService')).getHandoverSignImagesFor('PATIENT', batches.keySet()); batches.each { batchEntry -> row++; def first = batchEntry.value[0]; def team=teamsByBatch[batchEntry.key]?:[]; def senders=team.findAll{it.role=='OUTGOING'&&!it.voided}; def receivers=team.findAll{it.role=='RECEIVING'&&!it.voided} %>
+                <tr><td>${ row }</td><td><strong>${ first.transactionReference }</strong></td><td>${ first.dateCreated }</td><td>${ batchEntry.value.size() }</td><td>${ first.careSetting }</td><td>${ first.shift }</td><td><%if(!team.isEmpty()){%><details class="ph-members-details"><summary>View members</summary><div class="ph-team-popover"><button type="button" class="ph-team-popover-close" onclick="this.closest('details').removeAttribute('open')">Close</button><section><h4>Sending Team <span>${senders.count{it.signed}}/${senders.size()}</span></h4><%senders.each{member->%><div class="ph-member-status ${member.signed?'is-signed':'is-pending'}"><span>${member.person?.personName?.fullName}</span><small>${member.signed?'Signed '+(member.dateSigned?:''):'Pending signature'}</small></div><%}%></section><section><h4>Receiving Team <span>${receivers.count{it.signed}}/${receivers.size()}</span></h4><%receivers.each{member->%><div class="ph-member-status ${member.signed?'is-signed':'is-pending'}"><span>${member.person?.personName?.fullName}</span><small>${member.signed?'Signed '+(member.dateSigned?:''):'Pending signature'}</small></div><%}%></section></div></details>${ ui.includeFragment("phsurveillance", "signatureStrip", [images: signImgs[batchEntry.key], compact: true]) }<%}else{%><span class="ph-legacy-team">${first.creator?.person?.personName?.fullName?:'-'} → ${first.receivingProvider?.name?:'Unassigned'}</span><%}%></td><td>${ first.status }</td><td>${ first.cancelled ? first.dateCancelled : (first.acknowledged ? first.dateAcknowledged : '-') }</td><td>${ binding.hasVariable('flashAttached') && flashAttached[batchEntry.key] ? '<a class="ph-chip" href="' + ui.pageLink('phsurveillance', 'batchHandover', [batchKey: batchEntry.key]) + '#flash">Attached</a>' : '<span class="ph-hint">-</span>' }</td><td><div class="ph-report-actions"><a class="ph-button-link" href="${ ui.pageLink('phsurveillance', 'batchHandover', [batchKey: batchEntry.key]) }">View</a><a class="ph-button-link" href="${ openmrsContextPath }/module/phsurveillance/handoverPdf.form?type=PATIENT&amp;key=${ batchEntry.key }">Download PDF</a></div></td></tr>
             <% } %>
             </tbody></table>
         <% } %>
@@ -50,7 +50,7 @@ var breadcrumbs = [
 </div>
 
 <div class="ph-page">
-${ ui.includeFragment("patienthandover", "pagination", [
+${ ui.includeFragment("phsurveillance", "pagination", [
  pageName: "savedHandovers",
  currentPage: binding.hasVariable('batchCurrentPage') ? batchCurrentPage : 1,
  totalPages: binding.hasVariable('batchTotalPages') ? batchTotalPages : 1,

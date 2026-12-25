@@ -1,0 +1,20 @@
+[
+    {
+        "id": "phsurveillance.formWorkspaces.dashboardLinks",
+        "extensionPointId": "patientDashboard.includeFragments",
+        "extensionParams": {
+            "provider": "phsurveillance",
+            "fragment": "formWorkspaceLinks"
+        }
+    },
+    {
+        "id": "phsurveillance.formWorkspaces.systemAdministration",
+        "extensionPointId": "systemAdministration.apps",
+        "type": "link",
+        "label": "Form Workspaces",
+        "icon": "icon-th-large",
+        "url": "phsurveillance/formWorkspaces.page",
+        "order": 50,
+        "requiredPrivilege": "PH Surveillance: Manage Form Workspaces"
+    }
+]

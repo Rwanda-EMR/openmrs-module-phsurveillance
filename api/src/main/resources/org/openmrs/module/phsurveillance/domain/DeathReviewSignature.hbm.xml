@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!DOCTYPE hibernate-mapping PUBLIC "-//Hibernate/Hibernate Mapping DTD 3.0//EN" "http://hibernate.sourceforge.net/hibernate-mapping-3.0.dtd">
+<hibernate-mapping package="org.openmrs.module.phsurveillance.domain">
+ <class name="DeathReviewSignature" table="handover_death_review_signature">
+  <id name="id" column="signature_id"><generator class="native"/></id>
+  <many-to-one name="member" class="HandoverTeamMember" column="team_member_id" not-null="true"/>
+  <property name="method" column="method" not-null="true" length="10"/>
+  <property name="tokenHash" column="token_hash" length="64" unique="true"/>
+  <property name="expires" column="expires" type="timestamp"/>
+  <property name="cancelled" column="cancelled" not-null="true"/>
+  <many-to-one name="createdBy" class="org.openmrs.User" column="created_by" not-null="true"/>
+  <property name="dateCreated" column="date_created" type="timestamp" not-null="true"/>
+  <property name="dateSigned" column="date_signed" type="timestamp"/>
+  <property name="signedName" column="signed_name" length="255"/>
+  <property name="signatureImage" column="signature_image" type="text" length="16777215"/>
+  <property name="ipAddress" column="ip_address" length="64"/>
+  <property name="userAgent" column="user_agent" length="255"/>
+ </class>
+</hibernate-mapping>
