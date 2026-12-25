@@ -1,6 +1,7 @@
 <%
     ui.decorateWith("appui", "standardEmrPage")
-    ui.includeCss("patienthandover", "patienthandover.css")
+    ui.includeCss("phsurveillance", "phsurveillance.css")
+    ui.includeJavascript("phsurveillance", "sbar-highlight.js")
     def reportError = binding.hasVariable('reportError') ? binding.getVariable('reportError') : null
     def currentLocation = binding.hasVariable('currentLocation') ? binding.getVariable('currentLocation') : null
     def fromDate = binding.hasVariable('fromDate') ? binding.getVariable('fromDate') : ''
@@ -29,12 +30,12 @@
 <script type="text/javascript">
     var breadcrumbs = [
         { icon: "icon-home", link: '/' + OPENMRS_CONTEXT_PATH + '/index.htm' },
-        { label: "${ ui.message("patienthandover.audit.title") }" }
+        { label: "${ ui.message("phsurveillance.audit.title") }" }
     ];
 </script>
 
 <div class="ph-page">
-    ${ ui.includeFragment("patienthandover", "handoverNavigation", [ activeTab: "audit" ]) }
+    ${ ui.includeFragment("phsurveillance", "handoverNavigation", [ activeTab: "audit" ]) }
 
     <% if (reportError != null) { %>
         <div class="ph-alert ph-alert-error">${ reportError }</div>
@@ -43,7 +44,7 @@
     <% if (currentLocation != null) { %>
         <p><strong>Location:</strong> ${ currentLocation.name }</p>
 
-        <form method="get" class="ph-filter-bar ph-report-filters" action="${ ui.pageLink('patienthandover', 'handoverReport') }">
+        <form method="get" class="ph-filter-bar ph-report-filters" action="${ ui.pageLink('phsurveillance', 'handoverReport') }">
             <input type="hidden" name="type" value="PATIENT"/>
             <div class="ph-filter-field">
                 <label for="reportFromDate">From</label>
@@ -78,8 +79,8 @@
                 </select>
             </div>
             <div class="ph-filter-field ph-filter-field-submit ph-report-actions">
-                <button type="submit">Run Report</button><% if (canExportReports) { %><button type="submit" formaction="${openmrsContextPath}/module/patienthandover/handoverPdf.form">Download PDF</button><button type="submit" formaction="${openmrsContextPath}/module/patienthandover/handoverPdf.form" name="summary" value="true">Summarized Report</button><% } %>
-                <% if (canExportReports) { %><button type="submit" name="export" value="true" formaction="${ openmrsContextPath }/module/patienthandover/handoverReport.form">Download CSV</button><% } %>
+                <button type="submit">Run Report</button><% if (canExportReports) { %><button type="submit" formaction="${openmrsContextPath}/module/phsurveillance/handoverPdf.form">Download PDF</button><button type="submit" formaction="${openmrsContextPath}/module/phsurveillance/handoverPdf.form" name="summary" value="true">Summarized Report</button><% } %>
+                <% if (canExportReports) { %><button type="submit" name="export" value="true" formaction="${ openmrsContextPath }/module/phsurveillance/handoverReport.form">Download CSV</button><% } %>
             </div>
         </form>
 
@@ -114,8 +115,8 @@
                             </td>
                             <td>${ firstHandover.cancelled ? firstHandover.dateCancelled : (firstHandover.acknowledged ? firstHandover.dateAcknowledged : '-') }</td>
                             <td>
-                                <a href="${ ui.pageLink('patienthandover', 'batchHandover', [batchKey: batchEntry.key]) }">View</a>
-                                <% if (canExportReports) { %><a class="ph-button-link" href="${ openmrsContextPath }/module/patienthandover/handoverReport.form?export=true&amp;batchKey=${ batchEntry.key }&amp;fromDate=${ fromDate }&amp;toDate=${ toDate }&amp;careSetting=${ careSetting }&amp;shift=${ shift }&amp;status=${ status }">Export CSV</a><% } %><% if (canExportReports) { %><a class="ph-button-link" href="${ openmrsContextPath }/module/patienthandover/handoverPdf.form?type=PATIENT&amp;key=${ batchEntry.key }">Download PDF</a> <a class="ph-button-link" href="${ openmrsContextPath }/module/patienthandover/handoverPdf.form?type=PATIENT&amp;summary=true&amp;key=${ batchEntry.key }">Summarized Report</a><% } %>
+                                <a href="${ ui.pageLink('phsurveillance', 'batchHandover', [batchKey: batchEntry.key]) }">View</a>
+                                <% if (canExportReports) { %><a class="ph-button-link" href="${ openmrsContextPath }/module/phsurveillance/handoverReport.form?export=true&amp;batchKey=${ batchEntry.key }&amp;fromDate=${ fromDate }&amp;toDate=${ toDate }&amp;careSetting=${ careSetting }&amp;shift=${ shift }&amp;status=${ status }">Export CSV</a><% } %><% if (canExportReports) { %><a class="ph-button-link" href="${ openmrsContextPath }/module/phsurveillance/handoverPdf.form?type=PATIENT&amp;key=${ batchEntry.key }">Download PDF</a> <a class="ph-button-link" href="${ openmrsContextPath }/module/phsurveillance/handoverPdf.form?type=PATIENT&amp;summary=true&amp;key=${ batchEntry.key }">Summarized Report</a><% } %>
                             </td>
                         </tr>
                         <tr>
@@ -135,10 +136,10 @@
                                                 <td>${ handover.patient?.personName?.fullName ?: '-' }</td>
                                                 <td>${ handover.patient?.patientIdentifier?.identifier ?: '-' }</td>
                                                 <td>${ handover.priority }</td>
-                                                <td>${ handover.situation }</td>
-                                                <td>${ handover.background }</td>
-                                                <td>${ handover.assessment }</td>
-                                                <td>${ handover.recommendation }</td>
+                                                <td class="ph-sbar-text">${ handover.situation }</td>
+                                                <td class="ph-sbar-text">${ handover.background }</td>
+                                                <td class="ph-sbar-text">${ handover.assessment }</td>
+                                                <td class="ph-sbar-text">${ handover.recommendation }</td>
                                                 <td>
                                                     <% if (handover.tasks != null && !handover.tasks.isEmpty()) { %>
                                                         <% handover.tasks.each { task -> %>
@@ -212,7 +213,7 @@
     <% } %>
 </div>
 <div class="ph-page">
-${ ui.includeFragment("patienthandover", "pagination", [
+${ ui.includeFragment("phsurveillance", "pagination", [
  pageName: "handoverReport", pageParameter: "page",
  currentPage: binding.hasVariable('batchCurrentPage') ? batchCurrentPage : 1,
  totalPages: binding.hasVariable('batchTotalPages') ? batchTotalPages : 1,

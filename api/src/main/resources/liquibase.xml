@@ -487,6 +487,328 @@
  <addForeignKeyConstraint constraintName="patient_handover_draft_user_fk" baseTableName="patient_handover_draft" baseColumnNames="user_id" referencedTableName="users" referencedColumnNames="user_id"/>
  <addForeignKeyConstraint constraintName="patient_handover_draft_location_fk" baseTableName="patient_handover_draft" baseColumnNames="location_id" referencedTableName="location" referencedColumnNames="location_id"/>
 </changeSet>
+<changeSet id="handover-2026-11-12-028" author="MOH"><validCheckSum>ANY</validCheckSum>
+ <comment>Move SBAR pre-fill settings to the 1.5.3 defaults, only where they still hold the 1.5.0 defaults</comment>
+ <update tableName="global_property"><column name="property_value" value="3ce2b170-26fe-102b-80cb-0017a47871b2|158538"/><where>property = 'patienthandover.sbar.situationConcepts' AND property_value = '2dce81f9-3874-4247-b441-6369ca0725c2,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,3ce2b170-26fe-102b-80cb-0017a47871b2,158538'</where></update>
+ <update tableName="global_property"><column name="property_value" value="158540|5ca0ba17-ab68-4f42-b780-9b83e54dc714,158539|e14aa7f7-48fe-4677-a3e8-c10cad2d960b,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2,ABNORMAL_LABS,12720,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,2dce81f9-3874-4247-b441-6369ca0725c2"/><where>property = 'patienthandover.sbar.assessmentConcepts' AND property_value = '158540,5ca0ba17-ab68-4f42-b780-9b83e54dc714,158539,e14aa7f7-48fe-4677-a3e8-c10cad2d960b,13651,12720,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2'</where></update>
+ <update tableName="global_property"><column name="property_value" value="158541|13651,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d"/><where>property = 'patienthandover.sbar.recommendationConcepts' AND property_value = '158541,9c0a921e-ee2d-45ee-a448-a438d147392e,12105'</where></update>
+</changeSet>
+<changeSet id="handover-2026-11-12-029" author="MOH"><validCheckSum>ANY</validCheckSum>
+ <comment>Put Clinical summary back at the start of the SBAR Background list (undoes the 1.5.3 default only)</comment>
+ <update tableName="global_property"><column name="property_value" value="12933,24aa74e0-a281-4031-8919-63f3eaf3a729,c28bc221-065e-4716-a9b0-b959239bc102,ce1925ed-404f-4b79-9f7f-6d91126438f5,3516"/><where>property = 'patienthandover.sbar.backgroundConcepts' AND property_value = '24aa74e0-a281-4031-8919-63f3eaf3a729,c28bc221-065e-4716-a9b0-b959239bc102,ce1925ed-404f-4b79-9f7f-6d91126438f5,3516'</where></update>
+</changeSet>
+<changeSet id="handover-2026-11-12-030" author="MOH"><validCheckSum>ANY</validCheckSum>
+ <comment>SBAR Recommendation: show the plan only when created after the investigation summary (updates the 1.5.3 default only)</comment>
+ <update tableName="global_property"><column name="property_value" value="13651|158541,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d"/><where>property = 'patienthandover.sbar.recommendationConcepts' AND property_value = '158541|13651,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d'</where></update>
+</changeSet>
+<changeSet id="handover-2026-11-12-031" author="MOH"><validCheckSum>ANY</validCheckSum>
+ <comment>SBAR: progress_subject as subjective, TREATMENT PLAN OTHER REMARKS as investigation summary, all diagnosis data in Assessment (updates module defaults only)</comment>
+ <update tableName="global_property"><column name="property_value" value="3ce2b170-26fe-102b-80cb-0017a47871b2|ce1925ed-404f-4b79-9f7f-6d91126438f5"/><where>property = 'patienthandover.sbar.situationConcepts' AND property_value = '3ce2b170-26fe-102b-80cb-0017a47871b2|158538'</where></update>
+ <update tableName="global_property"><column name="property_value" value="12933,24aa74e0-a281-4031-8919-63f3eaf3a729,c28bc221-065e-4716-a9b0-b959239bc102,3516"/><where>property = 'patienthandover.sbar.backgroundConcepts' AND property_value = '12933,24aa74e0-a281-4031-8919-63f3eaf3a729,c28bc221-065e-4716-a9b0-b959239bc102,ce1925ed-404f-4b79-9f7f-6d91126438f5,3516'</where></update>
+ <update tableName="global_property"><column name="property_value" value="158540|5ca0ba17-ab68-4f42-b780-9b83e54dc714,158539|e14aa7f7-48fe-4677-a3e8-c10cad2d960b,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2,ABNORMAL_LABS,12720,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,2dce81f9-3874-4247-b441-6369ca0725c2,DIAGNOSES"/><where>property = 'patienthandover.sbar.assessmentConcepts' AND property_value = '158540|5ca0ba17-ab68-4f42-b780-9b83e54dc714,158539|e14aa7f7-48fe-4677-a3e8-c10cad2d960b,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2,ABNORMAL_LABS,12720,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,2dce81f9-3874-4247-b441-6369ca0725c2'</where></update>
+ <update tableName="global_property"><column name="property_value" value="TREATMENT PLAN OTHER REMARKS|158541,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d"/><where>property = 'patienthandover.sbar.recommendationConcepts' AND property_value = '13651|158541,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d'</where></update>
+</changeSet>
+<changeSet id="handover-2026-11-12-032" author="MOH"><validCheckSum>ANY</validCheckSum>
+ <comment>SBAR Recommendation: investigation summary is the admission-form field 13651 or TREATMENT PLAN OTHER REMARKS (by UUID); updates the 1.5.7 default only</comment>
+ <update tableName="global_property"><column name="property_value" value="13651|3cda0160-26fe-102b-80cb-0017a47871b2|158541,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d"/><where>property = 'patienthandover.sbar.recommendationConcepts' AND property_value = 'TREATMENT PLAN OTHER REMARKS|158541,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d'</where></update>
+</changeSet>
+<changeSet id="handover-2026-11-13-033" author="MOH"><validCheckSum>ANY</validCheckSum>
+ <comment>SBAR concepts by UUID: past medical history = PREVIOUS MEDICAL HISTORY; Assessment without the ATT attachment concepts; Recommendation = investigation summary or progress_plan, then PROGRESS NOTE INVESTIGATION/TREATMENT, health education (updates module defaults only)</comment>
+ <update tableName="global_property"><column name="property_value" value="6602a73b-b8d3-40bc-bae8-f00ff3b9cceb,24aa74e0-a281-4031-8919-63f3eaf3a729,bc3862d8-6825-4878-8801-f1e7b0790071,38b0118c-1cf4-40a9-a508-15c48d9586ac"/><where>property = 'patienthandover.sbar.backgroundConcepts' AND property_value IN ('12933,24aa74e0-a281-4031-8919-63f3eaf3a729,c28bc221-065e-4716-a9b0-b959239bc102,3516', '6602a73b-b8d3-40bc-bae8-f00ff3b9cceb,24aa74e0-a281-4031-8919-63f3eaf3a729,c28bc221-065e-4716-a9b0-b959239bc102,38b0118c-1cf4-40a9-a508-15c48d9586ac')</where></update>
+ <update tableName="global_property"><column name="property_value" value="5ca0ba17-ab68-4f42-b780-9b83e54dc714,e14aa7f7-48fe-4677-a3e8-c10cad2d960b,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2,ABNORMAL_LABS,970d41ce-5098-47a4-8872-4dd843c0df3f,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,2dce81f9-3874-4247-b441-6369ca0725c2,DIAGNOSES"/><where>property = 'patienthandover.sbar.assessmentConcepts' AND property_value IN ('158540|5ca0ba17-ab68-4f42-b780-9b83e54dc714,158539|e14aa7f7-48fe-4677-a3e8-c10cad2d960b,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2,ABNORMAL_LABS,12720,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,2dce81f9-3874-4247-b441-6369ca0725c2,DIAGNOSES', '7cac8397-53cd-4f00-a6fe-028e8d743f8e|5ca0ba17-ab68-4f42-b780-9b83e54dc714,42ed45fd-f3f6-44b6-bfc2-8bde1bb41e00|e14aa7f7-48fe-4677-a3e8-c10cad2d960b,3ce93824-26fe-102b-80cb-0017a47871b2,3ce934fa-26fe-102b-80cb-0017a47871b2,3ce93694-26fe-102b-80cb-0017a47871b2,3ce939d2-26fe-102b-80cb-0017a47871b2,3ceb11f8-26fe-102b-80cb-0017a47871b2,3ce9401c-26fe-102b-80cb-0017a47871b2,ABNORMAL_LABS,970d41ce-5098-47a4-8872-4dd843c0df3f,a72c0d52-f25c-40f9-a2c1-1cbef67e2731,2dce81f9-3874-4247-b441-6369ca0725c2,DIAGNOSES')</where></update>
+ <update tableName="global_property"><column name="property_value" value="3cda0160-26fe-102b-80cb-0017a47871b2|9c0a921e-ee2d-45ee-a448-a438d147392e,6a329c3c-b15f-418d-b3d6-74e9b95b5d85,e8c8e2d7-2f28-4650-8759-ff0745f7db3d"/><where>property = 'patienthandover.sbar.recommendationConcepts' AND property_value IN ('13651|3cda0160-26fe-102b-80cb-0017a47871b2|158541,9c0a921e-ee2d-45ee-a448-a438d147392e,12105|e8c8e2d7-2f28-4650-8759-ff0745f7db3d', '6a329c3c-b15f-418d-b3d6-74e9b95b5d85|3cda0160-26fe-102b-80cb-0017a47871b2|d70c69c8-2f53-4991-b776-3e9c311d6c1d,9c0a921e-ee2d-45ee-a448-a438d147392e,e8c8e2d7-2f28-4650-8759-ff0745f7db3d')</where></update>
+</changeSet>
+<changeSet id="handover-2026-11-14-034" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_flash_report"/></not></preConditions>
+ <comment>Daily hospital flash report: one row per ward, date and shift</comment>
+ <createTable tableName="handover_flash_report">
+  <column name="flash_report_id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="location_id" type="int"><constraints nullable="false"/></column>
+  <column name="report_date" type="date"><constraints nullable="false"/></column>
+  <column name="shift" type="varchar(10)"><constraints nullable="false"/></column>
+  <column name="service" type="varchar(40)"><constraints nullable="false"/></column>
+  <column name="report_values" type="TEXT"/>
+  <column name="batch_uuid" type="varchar(38)"/>
+  <column name="creator" type="int"><constraints nullable="false"/></column>
+  <column name="date_created" type="datetime"><constraints nullable="false"/></column>
+  <column name="changed_by" type="int"/>
+  <column name="date_changed" type="datetime"/>
+  <column name="voided" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+  <column name="voided_by" type="int"/>
+  <column name="date_voided" type="datetime"/>
+  <column name="void_reason" type="varchar(255)"/>
+  <column name="uuid" type="char(38)"><constraints nullable="false" unique="true"/></column>
+ </createTable>
+ <addUniqueConstraint tableName="handover_flash_report" columnNames="location_id,report_date,shift" constraintName="handover_flash_report_ward_shift_uk"/>
+ <createIndex tableName="handover_flash_report" indexName="handover_flash_report_date_idx"><column name="report_date"/></createIndex>
+ <addForeignKeyConstraint constraintName="handover_flash_report_location_fk" baseTableName="handover_flash_report" baseColumnNames="location_id" referencedTableName="location" referencedColumnNames="location_id"/>
+ <addForeignKeyConstraint constraintName="handover_flash_report_creator_fk" baseTableName="handover_flash_report" baseColumnNames="creator" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_flash_report_changed_by_fk" baseTableName="handover_flash_report" baseColumnNames="changed_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
+<changeSet id="handover-2026-11-15-035" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="patient_handover"/><not><indexExists indexName="ph_admin_patient_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: patient_handover by voided, date_created</comment><createIndex tableName="patient_handover" indexName="ph_admin_patient_date_idx"><column name="voided"/><column name="date_created"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-036" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="pharmacy_handover"/><not><indexExists indexName="ph_admin_pharmacy_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: pharmacy_handover by voided, date_submitted</comment><createIndex tableName="pharmacy_handover" indexName="ph_admin_pharmacy_date_idx"><column name="voided"/><column name="date_submitted"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-037" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="emergency_trolley_handover"/><not><indexExists indexName="ph_admin_trolley_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: emergency_trolley_handover by voided, date_submitted</comment><createIndex tableName="emergency_trolley_handover" indexName="ph_admin_trolley_date_idx"><column name="voided"/><column name="date_submitted"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-038" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="equipment_handover"/><not><indexExists indexName="ph_admin_equipment_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: equipment_handover by voided, date_submitted</comment><createIndex tableName="equipment_handover" indexName="ph_admin_equipment_date_idx"><column name="voided"/><column name="date_submitted"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-039" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="laboratory_handover"/><not><indexExists indexName="ph_admin_lab_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: laboratory_handover by voided, date_submitted</comment><createIndex tableName="laboratory_handover" indexName="ph_admin_lab_date_idx"><column name="voided"/><column name="date_submitted"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-040" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="handover_flash_report"/><not><indexExists indexName="ph_admin_flash_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: handover_flash_report by voided, report_date</comment><createIndex tableName="handover_flash_report" indexName="ph_admin_flash_date_idx"><column name="voided"/><column name="report_date"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-041" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="patient_handover_audit_event"/><not><indexExists indexName="ph_audit_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: patient_handover_audit_event by event_date</comment><createIndex tableName="patient_handover_audit_event" indexName="ph_audit_date_idx"><column name="event_date"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-042" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="patient_handover_audit_event"/><not><indexExists indexName="ph_audit_type_date_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: patient_handover_audit_event by event_type, event_date</comment><createIndex tableName="patient_handover_audit_event" indexName="ph_audit_type_date_idx"><column name="event_type"/><column name="event_date"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-043" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="patient_handover_draft"/><not><indexExists indexName="ph_draft_changed_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: patient_handover_draft by date_changed</comment><createIndex tableName="patient_handover_draft" indexName="ph_draft_changed_idx"><column name="date_changed"/></createIndex></changeSet>
+<changeSet id="handover-2026-11-15-044" author="MOH"><validCheckSum>ANY</validCheckSum><preConditions onFail="MARK_RAN"><and><tableExists tableName="orders"/><not><indexExists indexName="handover_lab_activated_idx"/></not></and></preConditions><comment>Index for administration lists and lab reports: orders by order_type_id, date_activated</comment><createIndex tableName="orders" indexName="handover_lab_activated_idx"><column name="order_type_id"/><column name="date_activated"/></createIndex></changeSet>
+<changeSet id="handover-2026-12-16-045" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_death_review"/></not></preConditions>
+ <comment>Child (under 5) death review: one review per child death, with its committee in handover_team_member (type DEATH_REVIEW)</comment>
+ <createTable tableName="handover_death_review">
+  <column name="death_review_id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="patient_id" type="int"><constraints nullable="false"/></column>
+  <column name="location_id" type="int"/>
+  <column name="death_date" type="datetime"><constraints nullable="false"/></column>
+  <column name="meeting_date" type="datetime"/>
+  <column name="status" type="varchar(12)" defaultValue="OPEN"><constraints nullable="false"/></column>
+  <column name="closed_by" type="int"/>
+  <column name="date_closed" type="datetime"/>
+  <column name="close_note" type="TEXT"/>
+  <column name="creator" type="int"><constraints nullable="false"/></column>
+  <column name="date_created" type="datetime"><constraints nullable="false"/></column>
+  <column name="changed_by" type="int"/>
+  <column name="date_changed" type="datetime"/>
+  <column name="voided" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+  <column name="voided_by" type="int"/>
+  <column name="date_voided" type="datetime"/>
+  <column name="void_reason" type="varchar(255)"/>
+  <column name="uuid" type="char(38)"><constraints nullable="false" unique="true"/></column>
+ </createTable>
+ <createIndex tableName="handover_death_review" indexName="handover_death_review_patient_idx"><column name="patient_id"/><column name="voided"/></createIndex>
+ <createIndex tableName="handover_death_review" indexName="handover_death_review_date_idx"><column name="voided"/><column name="death_date"/></createIndex>
+ <addForeignKeyConstraint constraintName="handover_death_review_patient_fk" baseTableName="handover_death_review" baseColumnNames="patient_id" referencedTableName="patient" referencedColumnNames="patient_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_review_location_fk" baseTableName="handover_death_review" baseColumnNames="location_id" referencedTableName="location" referencedColumnNames="location_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_review_closed_by_fk" baseTableName="handover_death_review" baseColumnNames="closed_by" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_review_creator_fk" baseTableName="handover_death_review" baseColumnNames="creator" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_review_changed_by_fk" baseTableName="handover_death_review" baseColumnNames="changed_by" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_review_voided_by_fk" baseTableName="handover_death_review" baseColumnNames="voided_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-16-046" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><columnExists tableName="handover_death_review" columnName="form_saved"/></not></preConditions>
+ <comment>Under 5 Death Review Form filled in the module: when the answers last changed, and by whom</comment>
+ <addColumn tableName="handover_death_review">
+  <column name="form_saved" type="datetime"/>
+  <column name="form_saved_by" type="int"/>
+ </addColumn>
+ <addForeignKeyConstraint constraintName="handover_death_review_form_by_fk" baseTableName="handover_death_review" baseColumnNames="form_saved_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-16-047" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_death_review_answer"/></not></preConditions>
+ <comment>Answers of the Under 5 Death Review Form, one row per question of a review</comment>
+ <createTable tableName="handover_death_review_answer">
+  <column name="death_review_id" type="int"><constraints nullable="false"/></column>
+  <column name="question" type="varchar(50)"><constraints nullable="false"/></column>
+  <column name="answer" type="TEXT"><constraints nullable="false"/></column>
+ </createTable>
+ <addPrimaryKey tableName="handover_death_review_answer" columnNames="death_review_id, question" constraintName="handover_death_review_answer_pk"/>
+ <addForeignKeyConstraint constraintName="handover_death_review_answer_review_fk" baseTableName="handover_death_review_answer" baseColumnNames="death_review_id" referencedTableName="handover_death_review" referencedColumnNames="death_review_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-16-048" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_death_review_signature"/></not></preConditions>
+ <comment>How each death review committee member signed (EMR login or smart device with a handwritten signature), and pending smart-device signing links</comment>
+ <createTable tableName="handover_death_review_signature">
+  <column name="signature_id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="team_member_id" type="int"><constraints nullable="false"/></column>
+  <column name="method" type="varchar(10)"><constraints nullable="false"/></column>
+  <column name="token_hash" type="char(64)"><constraints unique="true"/></column>
+  <column name="expires" type="datetime"/>
+  <column name="cancelled" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+  <column name="created_by" type="int"><constraints nullable="false"/></column>
+  <column name="date_created" type="datetime"><constraints nullable="false"/></column>
+  <column name="date_signed" type="datetime"/>
+  <column name="signed_name" type="varchar(255)"/>
+  <column name="signature_image" type="MEDIUMTEXT"/>
+  <column name="ip_address" type="varchar(64)"/>
+  <column name="user_agent" type="varchar(255)"/>
+ </createTable>
+ <createIndex tableName="handover_death_review_signature" indexName="handover_dr_signature_member_idx"><column name="team_member_id"/></createIndex>
+ <addForeignKeyConstraint constraintName="handover_dr_signature_member_fk" baseTableName="handover_death_review_signature" baseColumnNames="team_member_id" referencedTableName="handover_team_member" referencedColumnNames="handover_team_member_id"/>
+ <addForeignKeyConstraint constraintName="handover_dr_signature_creator_fk" baseTableName="handover_death_review_signature" baseColumnNames="created_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-17-049" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_sign_link"/></not></preConditions>
+ <comment>Handwritten and phone signatures of handover teams (patient, pharmacy, trolley, equipment, laboratory): one-time links and the drawn signature</comment>
+ <createTable tableName="handover_sign_link">
+  <column name="sign_link_id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="handover_type" type="varchar(30)"><constraints nullable="false"/></column>
+  <column name="transaction_key" type="varchar(120)"><constraints nullable="false"/></column>
+  <column name="person_id" type="int"><constraints nullable="false"/></column>
+  <column name="token_hash" type="char(64)"><constraints nullable="false" unique="true"/></column>
+  <column name="expires" type="datetime"><constraints nullable="false"/></column>
+  <column name="cancelled" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+  <column name="created_by" type="int"><constraints nullable="false"/></column>
+  <column name="date_created" type="datetime"><constraints nullable="false"/></column>
+  <column name="date_signed" type="datetime"/>
+  <column name="signature_image" type="MEDIUMTEXT"/>
+  <column name="ip_address" type="varchar(64)"/>
+  <column name="user_agent" type="varchar(255)"/>
+ </createTable>
+ <createIndex tableName="handover_sign_link" indexName="handover_sign_link_key_idx"><column name="handover_type"/><column name="transaction_key"/></createIndex>
+ <addForeignKeyConstraint constraintName="handover_sign_link_person_fk" baseTableName="handover_sign_link" baseColumnNames="person_id" referencedTableName="person" referencedColumnNames="person_id"/>
+ <addForeignKeyConstraint constraintName="handover_sign_link_creator_fk" baseTableName="handover_sign_link" baseColumnNames="created_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-22-050" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><columnExists tableName="handover_death_review" columnName="review_type"/></not></preConditions>
+ <comment>Death reviews of two kinds: CHILD (Under 5 Death Review Form) and MATERNAL (Maternal Death Review Form, MPCDSR Annex 9)</comment>
+ <addColumn tableName="handover_death_review">
+  <column name="review_type" type="varchar(12)" defaultValue="CHILD"><constraints nullable="false"/></column>
+ </addColumn>
+ <createIndex tableName="handover_death_review" indexName="handover_death_review_type_idx"><column name="review_type"/><column name="voided"/><column name="death_date"/></createIndex>
+</changeSet>
+<changeSet id="handover-2026-12-22-051" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_death_review_member"/></not></preConditions>
+ <comment>Details of a death review committee member (designation, institution, phone) and whether the person has no EMR account (signs with a link)</comment>
+ <createTable tableName="handover_death_review_member">
+  <column name="team_member_id" type="int"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="designation" type="varchar(120)"/>
+  <column name="institution" type="varchar(160)"/>
+  <column name="phone" type="varchar(40)"/>
+  <column name="external" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+ </createTable>
+ <addForeignKeyConstraint constraintName="handover_dr_member_team_fk" baseTableName="handover_death_review_member" baseColumnNames="team_member_id" referencedTableName="handover_team_member" referencedColumnNames="handover_team_member_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-22-052" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_death_notification"/></not></preConditions>
+ <comment>Maternal death notification (MPCDSR Annex 3): filled and signed by the notifier, sent by e-mail to the central level</comment>
+ <createTable tableName="handover_death_notification">
+  <column name="death_notification_id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="notification_type" type="varchar(12)" defaultValue="MATERNAL"><constraints nullable="false"/></column>
+  <column name="patient_id" type="int"><constraints nullable="false"/></column>
+  <column name="location_id" type="int"/>
+  <column name="death_date" type="datetime"/>
+  <column name="status" type="varchar(12)" defaultValue="DRAFT"><constraints nullable="false"/></column>
+  <column name="notified_by" type="int"/>
+  <column name="date_notified" type="datetime"/>
+  <column name="signature_image" type="MEDIUMTEXT"/>
+  <column name="email_to" type="varchar(500)"/>
+  <column name="email_sent" type="datetime"/>
+  <column name="email_error" type="TEXT"/>
+  <column name="creator" type="int"><constraints nullable="false"/></column>
+  <column name="date_created" type="datetime"><constraints nullable="false"/></column>
+  <column name="changed_by" type="int"/>
+  <column name="date_changed" type="datetime"/>
+  <column name="voided" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+  <column name="voided_by" type="int"/>
+  <column name="date_voided" type="datetime"/>
+  <column name="void_reason" type="varchar(255)"/>
+  <column name="uuid" type="char(38)"><constraints nullable="false" unique="true"/></column>
+ </createTable>
+ <createIndex tableName="handover_death_notification" indexName="handover_death_notif_patient_idx"><column name="patient_id"/><column name="voided"/></createIndex>
+ <createIndex tableName="handover_death_notification" indexName="handover_death_notif_date_idx"><column name="notification_type"/><column name="voided"/><column name="death_date"/></createIndex>
+ <addForeignKeyConstraint constraintName="handover_death_notif_patient_fk" baseTableName="handover_death_notification" baseColumnNames="patient_id" referencedTableName="patient" referencedColumnNames="patient_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_notif_location_fk" baseTableName="handover_death_notification" baseColumnNames="location_id" referencedTableName="location" referencedColumnNames="location_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_notif_notifier_fk" baseTableName="handover_death_notification" baseColumnNames="notified_by" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_notif_creator_fk" baseTableName="handover_death_notification" baseColumnNames="creator" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_notif_changed_fk" baseTableName="handover_death_notification" baseColumnNames="changed_by" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_death_notif_voided_fk" baseTableName="handover_death_notification" baseColumnNames="voided_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-22-053" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_death_notification_answer"/></not></preConditions>
+ <comment>Answers of the maternal death notification form, one row per question</comment>
+ <createTable tableName="handover_death_notification_answer">
+  <column name="death_notification_id" type="int"><constraints nullable="false"/></column>
+  <column name="question" type="varchar(50)"><constraints nullable="false"/></column>
+  <column name="answer" type="TEXT"><constraints nullable="false"/></column>
+ </createTable>
+ <addPrimaryKey tableName="handover_death_notification_answer" columnNames="death_notification_id, question" constraintName="handover_death_notif_answer_pk"/>
+ <addForeignKeyConstraint constraintName="handover_death_notif_answer_fk" baseTableName="handover_death_notification_answer" baseColumnNames="death_notification_id" referencedTableName="handover_death_notification" referencedColumnNames="death_notification_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-23-060" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_form_workspace"/></not></preConditions>
+ <comment>Form workspaces: pages of sections and form buttons (e.g. Maternity Forms), built by users; sections and buttons as JSON</comment>
+ <createTable tableName="handover_form_workspace">
+  <column name="form_workspace_id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="name" type="varchar(255)"><constraints nullable="false"/></column>
+  <column name="description" type="varchar(1000)"/>
+  <column name="required_privilege" type="varchar(255)"/>
+  <column name="location_uuids" type="TEXT"/>
+  <column name="definition" type="MEDIUMTEXT"><constraints nullable="false"/></column>
+  <column name="creator" type="int"><constraints nullable="false"/></column>
+  <column name="date_created" type="datetime"><constraints nullable="false"/></column>
+  <column name="changed_by" type="int"/>
+  <column name="date_changed" type="datetime"/>
+  <column name="retired" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+  <column name="retired_by" type="int"/>
+  <column name="date_retired" type="datetime"/>
+  <column name="retire_reason" type="varchar(255)"/>
+  <column name="uuid" type="char(38)"><constraints nullable="false" unique="true"/></column>
+ </createTable>
+ <addForeignKeyConstraint constraintName="handover_form_workspace_creator_fk" baseTableName="handover_form_workspace" baseColumnNames="creator" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_form_workspace_changed_fk" baseTableName="handover_form_workspace" baseColumnNames="changed_by" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_form_workspace_retired_fk" baseTableName="handover_form_workspace" baseColumnNames="retired_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
+<changeSet id="handover-2026-12-23-061" author="MOH">
+ <comment>Module renamed Handover (id patienthandover) to PH Surveillance (id phsurveillance): settings patienthandover.* are copied to phsurveillance.* (the old values win, once), links in their values follow, and the privileges "Patient Handover: ..." / "Patienthandover Privilege" are copied to "PH Surveillance: ..." / "PH Surveillance Privilege" with the same roles. Old rows are left in place.</comment>
+ <sql splitStatements="true"><![CDATA[
+INSERT INTO global_property (property, property_value, description, uuid)
+ SELECT CONCAT('phsurveillance.', SUBSTRING(o.property, 17)), o.property_value, o.description, UUID()
+ FROM global_property o
+ WHERE o.property LIKE 'patienthandover.%' AND o.property NOT IN ('patienthandover.started', 'patienthandover.mandatory')
+ AND NOT EXISTS (SELECT 1 FROM (SELECT property FROM global_property) n WHERE n.property = CONCAT('phsurveillance.', SUBSTRING(o.property, 17)));
+UPDATE global_property n JOIN (SELECT property, property_value FROM global_property WHERE property LIKE 'patienthandover.%') o
+ ON o.property = CONCAT('patienthandover.', SUBSTRING(n.property, 16))
+ SET n.property_value = o.property_value
+ WHERE n.property LIKE 'phsurveillance.%' AND n.property NOT IN ('phsurveillance.started', 'phsurveillance.mandatory')
+ AND o.property_value IS NOT NULL AND o.property_value <> '';
+UPDATE global_property SET property_value = REPLACE(property_value, 'patienthandover/', 'phsurveillance/')
+ WHERE property LIKE 'phsurveillance.%' AND property_value LIKE '%patienthandover/%';
+INSERT INTO privilege (privilege, description, uuid)
+ SELECT CONCAT('PH Surveillance: ', SUBSTRING(o.privilege, 19)), o.description, UUID() FROM privilege o
+ WHERE o.privilege LIKE 'Patient Handover: %'
+ AND NOT EXISTS (SELECT 1 FROM (SELECT privilege FROM privilege) n WHERE n.privilege = CONCAT('PH Surveillance: ', SUBSTRING(o.privilege, 19)));
+INSERT INTO privilege (privilege, description, uuid)
+ SELECT 'PH Surveillance Privilege', o.description, UUID() FROM privilege o
+ WHERE o.privilege = 'Patienthandover Privilege'
+ AND NOT EXISTS (SELECT 1 FROM (SELECT privilege FROM privilege) n WHERE n.privilege = 'PH Surveillance Privilege');
+INSERT INTO role_privilege (role, privilege)
+ SELECT rp.role, CONCAT('PH Surveillance: ', SUBSTRING(rp.privilege, 19)) FROM role_privilege rp
+ WHERE rp.privilege LIKE 'Patient Handover: %'
+ AND NOT EXISTS (SELECT 1 FROM (SELECT role, privilege FROM role_privilege) x
+  WHERE x.role = rp.role AND x.privilege = CONCAT('PH Surveillance: ', SUBSTRING(rp.privilege, 19)));
+INSERT INTO role_privilege (role, privilege)
+ SELECT rp.role, 'PH Surveillance Privilege' FROM role_privilege rp
+ WHERE rp.privilege = 'Patienthandover Privilege'
+ AND NOT EXISTS (SELECT 1 FROM (SELECT role, privilege FROM role_privilege) x WHERE x.role = rp.role AND x.privilege = 'PH Surveillance Privilege');
+]]></sql>
+</changeSet>
+<changeSet id="handover-2026-12-23-062" author="MOH">
+ <comment>Form Workspaces: the default "General Forms" workspace becomes "General Actions and Forms" and shows all the dashboard's General Actions links too.</comment>
+ <sql><![CDATA[
+UPDATE handover_form_workspace
+ SET definition = REPLACE(definition, '"generalActions":true', '"generalActions":true,"allGeneralActionLinks":true')
+ WHERE uuid = '7d1f3b4e-2c6a-4e0f-9b8d-5a3c1e7f9b20' AND definition NOT LIKE '%allGeneralActionLinks%';
+UPDATE handover_form_workspace
+ SET name = 'General Actions and Forms',
+     description = 'The links and forms of the patient dashboard''s General Actions. Add or remove forms as needed.'
+ WHERE uuid = '7d1f3b4e-2c6a-4e0f-9b8d-5a3c1e7f9b20' AND name IN ('General Forms', 'General Forms (dashboard)')
+ AND NOT EXISTS (SELECT 1 FROM (SELECT name FROM handover_form_workspace) o WHERE o.name = 'General Actions and Forms');
+]]></sql>
+</changeSet>
 <include file="liquibase-repair-1.1.5.xml" relativeToChangelogFile="true"/>
 <include file="liquibase-repair-1.1.6.xml" relativeToChangelogFile="true"/>
+<changeSet id="handover-2026-12-23-063" author="MOH">
+ <preConditions onFail="MARK_RAN"><not><tableExists tableName="handover_form_import"/></not></preConditions>
+ <comment>Form imports (packages of forms from other servers): report of the checks and backup of what was replaced, for undo</comment>
+ <createTable tableName="handover_form_import">
+  <column name="form_import_id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+  <column name="file_name" type="varchar(255)"/>
+  <column name="checksum" type="varchar(64)"/>
+  <column name="source" type="varchar(255)"/>
+  <column name="summary" type="varchar(1000)"/>
+  <column name="report" type="MEDIUMTEXT"/>
+  <column name="backup" type="LONGTEXT"/>
+  <column name="creator" type="int"><constraints nullable="false"/></column>
+  <column name="date_created" type="datetime"><constraints nullable="false"/></column>
+  <column name="undone" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+  <column name="undone_by" type="int"/>
+  <column name="date_undone" type="datetime"/>
+  <column name="uuid" type="char(38)"><constraints nullable="false" unique="true"/></column>
+ </createTable>
+ <addForeignKeyConstraint constraintName="handover_form_import_creator_fk" baseTableName="handover_form_import" baseColumnNames="creator" referencedTableName="users" referencedColumnNames="user_id"/>
+ <addForeignKeyConstraint constraintName="handover_form_import_undone_fk" baseTableName="handover_form_import" baseColumnNames="undone_by" referencedTableName="users" referencedColumnNames="user_id"/>
+</changeSet>
 </databaseChangeLog>

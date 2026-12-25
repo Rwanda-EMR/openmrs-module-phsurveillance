@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>{{title}}</title>
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef3f2; color: #1f2d2a; font: 16px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    main { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px; }
+    h1 { font-size: 21px; margin: 0 0 12px; color: #0b5f55; }
+    h2 { font-size: 16px; margin: 0 0 8px; color: #0b5f55; }
+    .facility { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #5b6b67; text-transform: uppercase; letter-spacing: .04em; }
+    .box { background: #fff; border: 1px solid #d5e0dd; border-radius: 12px; padding: 14px; margin: 0 0 12px; }
+    .box.warn { background: #fff8e6; border-color: #f0d48a; }
+    .box.error { background: #fdecea; border-color: #f2b8b2; color: #8c1d17; font-weight: 600; }
+    dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+    dl.wide { grid-template-columns: 1fr; }
+    dt { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #5b6b67; }
+    dd { margin: 2px 0 0; white-space: pre-wrap; font-weight: 600; }
+    .sign { border: 2px solid #0f7c6e; }
+    .who { margin: 0 0 8px; }
+    .role { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #e0f1ee; color: #0b5f55; font-size: 12px; font-weight: 700; }
+    blockquote { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid #0f7c6e; background: #f5faf9; font-style: italic; }
+    label { display: block; margin: 0 0 12px; font-weight: 700; font-size: 14px; }
+    label input, label textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; font-size: 16px; border: 1px solid #b9c9c5; border-radius: 8px; font-family: inherit; }
+    em { color: #b3261e; font-style: normal; }
+    .padhead { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    canvas { display: block; width: 100%; height: 190px; background: #fff; border: 2px dashed #8fb3ac; border-radius: 10px; touch-action: none; }
+    canvas.inked { border-style: solid; border-color: #0f7c6e; }
+    button { font: inherit; }
+    button[type=submit] { width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 10px; background: #0f7c6e; color: #fff; font-weight: 700; font-size: 17px; }
+    button[type=submit]:disabled { background: #a9c3be; }
+    .link { background: none; border: 0; color: #0b5f55; font-weight: 700; text-decoration: underline; padding: 4px; }
+    .hint { color: #5b6b67; font-size: 13px; margin: 8px 0 0; }
+    .done { text-align: center; padding: 40px 10px; }
+    .done .tick { width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 50%; background: #1e7a46; color: #fff; font-size: 40px; line-height: 72px; }
+    .done p { font-size: 18px; font-weight: 600; }
+    .back, .topback a { display: inline-block; margin-top: 6px; color: #0b5f55; font-weight: 700; text-decoration: none; }
+    .back { padding: 12px 20px; border: 2px solid #0f7c6e; border-radius: 10px; }
+    .topback { margin: 0 0 6px; }
+    .qr { text-align: center; }
+    .drawn { margin: 10px auto 14px; max-width: 360px; padding: 8px; background: #fff; border: 1px solid #d5e0dd; border-radius: 10px; }
+    .drawn small { display: block; color: #5b6b67; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .drawn img { display: block; width: 100%; height: auto; }
+    .qr img { display: block; margin: 4px auto 12px; border-radius: 10px; border: 1px solid #d5e0dd; }
+    .qr ol { text-align: left; padding-left: 20px; }
+    .note { background: #eef4ff; color: #233f8c; border-radius: 8px; padding: 8px 10px; font-size: 14px; text-align: left; }
+    a.linkfield { display: block; word-break: break-all; background: #f7faf9; color: #0b5f55; text-decoration: underline; }
+    .linkfield { width: 100%; padding: 8px; font: 12px monospace; border: 1px solid #b9c9c5; border-radius: 8px; color: #46554f; }
+    .sharebar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .sharebar .copy { padding: 8px 12px; border: 1px solid #0f7c6e; border-radius: 8px; background: #fff; color: #0b5f55; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; }
+    .sharebar .copy.done { background: #1e7a46; border-color: #1e7a46; color: #fff; }
+    .share h2 small.role { color: #5b6b67; font-size: 12px; font-weight: 700; text-transform: uppercase; margin-left: 6px; }
+    .note.warn { background: #fff8e6; color: #7a5200; }
+    ul.team { list-style: none; margin: 0; padding: 0; }
+    ul.team li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eef2f1; font-size: 15px; }
+    ul.team li:last-child { border-bottom: 0; }
+    ul.team small { color: #5b6b67; font-weight: 600; margin-left: 4px; }
+    ul.team b { font-size: 13px; color: #8a5a00; white-space: nowrap; }
+    ul.team b.ok { color: #1e7a46; }
+</style>
+</head>
+<body>
+<main>
+{{body}}
+<!-- OpenMRS CSRF protection: adds its token to the form, as on every EMR page. -->
+<script src="{{ctx}}/csrfguard"></script>
+</main>
+<script>
+/* Copy and share buttons of the signing links (data-copy / data-share = id of the text). */
+(function () {
+    function text(id) { var el = document.getElementById(id); return el ? (el.value || el.textContent) : ''; }
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    /* The same text as HTML with real links, so a paste into e-mail, Word or a chat keeps them clickable. */
+    function html(s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>'); }
+    function flash(btn) { var t = btn.innerHTML; btn.classList.add('done'); btn.innerHTML = '&#10003; Copied'; setTimeout(function () { btn.classList.remove('done'); btn.innerHTML = t; }, 1600); }
+    function copy(value, btn) {
+        if (navigator.clipboard && window.isSecureContext && window.ClipboardItem) {
+            var item = new ClipboardItem({ 'text/plain': new Blob([value], { type: 'text/plain' }), 'text/html': new Blob([html(value)], { type: 'text/html' }) });
+            navigator.clipboard.write([item]).then(function () { flash(btn); }, function () { fallback(value, btn); });
+        } else fallback(value, btn);
+    }
+    /* Plain http pages: copy a selected block of HTML (link included) with the browser's copy command. */
+    function fallback(value, btn) {
+        var div = document.createElement('div'), sel = window.getSelection(), range = document.createRange(), ok = false;
+        div.innerHTML = html(value); div.style.position = 'fixed'; div.style.left = '-9999px'; div.style.whiteSpace = 'pre-wrap';
+        document.body.appendChild(div); range.selectNodeContents(div); sel.removeAllRanges(); sel.addRange(range);
+        try { ok = document.execCommand('copy'); } catch (e) { }
+        sel.removeAllRanges(); document.body.removeChild(div);
+        if (ok) flash(btn); else window.prompt('Copy this:', value);
+    }
+    var buttons = document.querySelectorAll('[data-copy],[data-share]');
+    for (var i = 0; i < buttons.length; i++) (function (btn) {
+        if (btn.hasAttribute('data-share')) {
+            if (!navigator.share) return;
+            btn.hidden = false;
+            btn.addEventListener('click', function () { navigator.share({ text: text(btn.getAttribute('data-share')) }).catch(function () {}); });
+        } else btn.addEventListener('click', function () { copy(text(btn.getAttribute('data-copy')), btn); });
+    })(buttons[i]);
+    var fields = document.querySelectorAll('.linkfield');
+    for (var j = 0; j < fields.length; j++) fields[j].addEventListener('focus', function () { if (this.select) this.select(); });
+})();
+</script>
+<script>
+/* Encrypts text with the server's RSA public key (PKCS#1 v1.5), so the password is unreadable on
+   the network even without HTTPS. BigInt and crypto.getRandomValues work on plain http pages. */
+function phSeal(text, nHex, eHex) {
+    if (typeof BigInt === 'undefined' || !window.crypto || !window.crypto.getRandomValues) return null;
+    var utf8 = unescape(encodeURIComponent(text)), msg = [], i;
+    for (i = 0; i < utf8.length; i++) msg.push(utf8.charCodeAt(i));
+    var k = (nHex.length + 1) >> 1;
+    if (msg.length > k - 11) return null;
+    var ps = new Uint8Array(k - 3 - msg.length), one = new Uint8Array(1);
+    window.crypto.getRandomValues(ps);
+    for (i = 0; i < ps.length; i++) while (ps[i] === 0) { window.crypto.getRandomValues(one); ps[i] = one[0]; }
+    var em = [0, 2].concat(Array.prototype.slice.call(ps), [0], msg), hex = '';
+    for (i = 0; i < em.length; i++) hex += (em[i] < 16 ? '0' : '') + em[i].toString(16);
+    var n = BigInt('0x' + nHex), e = BigInt('0x' + eHex), b = BigInt('0x' + hex) % n, r = BigInt(1);
+    var zero = BigInt(0), two = BigInt(2);
+    while (e > zero) { if (e % two === BigInt(1)) r = (r * b) % n; e = e / two; b = (b * b) % n; }
+    var out = r.toString(16);
+    while (out.length < k * 2) out = '0' + out;
+    var bin = '';
+    for (i = 0; i < out.length; i += 2) bin += String.fromCharCode(parseInt(out.substr(i, 2), 16));
+    return btoa(bin);
+}
+</script>
+<script>
+(function () {
+    var canvas = document.getElementById('pad');
+    if (!canvas) return;
+    var form = document.getElementById('signForm'), submit = document.getElementById('submit');
+    var name = document.getElementById('password'), ctx, drawing = false, strokes = 0, last = null;
+
+    function setup() {
+        var ratio = Math.max(window.devicePixelRatio || 1, 1), rect = canvas.getBoundingClientRect();
+        canvas.width = Math.round(rect.width * ratio);
+        canvas.height = Math.round(rect.height * ratio);
+        ctx = canvas.getContext('2d');
+        ctx.scale(ratio, ratio);
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0d1b4a';
+        strokes = 0;
+        canvas.classList.remove('inked');
+        update();
+    }
+    function point(e) {
+        var r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    function update() {
+        submit.disabled = strokes < 1 || (name && !name.value);
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+        drawing = true;
+        last = point(e);
+        canvas.setPointerCapture(e.pointerId);
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fill();
+        e.preventDefault();
+    });
+    canvas.addEventListener('pointermove', function (e) {
+        if (!drawing) return;
+        var p = point(e);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last = p;
+        e.preventDefault();
+    });
+    function end() {
+        if (!drawing) return;
+        drawing = false;
+        strokes++;
+        canvas.classList.add('inked');
+        update();
+    }
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    document.getElementById('clear').addEventListener('click', setup);
+    if (name) name.addEventListener('input', update);
+    form.addEventListener('submit', function (e) {
+        if (submit.disabled) { e.preventDefault(); return; }
+        if (name && name.getAttribute('data-n')) {
+            var t = (location.search.match(/[?&]t=([0-9a-f]+)/) || [])[1] || '';
+            var sealed = phSeal(t + '\n' + name.value, name.getAttribute('data-n'), name.getAttribute('data-e'));
+            if (!sealed) {
+                e.preventDefault();
+                alert('This browser is too old to protect your password. Update it, or sign on a computer logged in as yourself.');
+                return;
+            }
+            document.getElementById('passwordSealed').value = sealed;
+            name.value = '';
+        }
+        document.getElementById('signature').value = canvas.toDataURL('image/png');
+        submit.disabled = true;
+        submit.textContent = 'Signing...';
+    });
+    window.addEventListener('resize', function () { if (strokes === 0) setup(); });
+    setup();
+})();
+</script>
+</body>
+</html>

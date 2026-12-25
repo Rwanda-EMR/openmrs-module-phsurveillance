@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!DOCTYPE hibernate-mapping PUBLIC "-//Hibernate/Hibernate Mapping DTD 3.0//EN" "http://hibernate.sourceforge.net/hibernate-mapping-3.0.dtd">
+<hibernate-mapping package="org.openmrs.module.phsurveillance.domain">
+ <class name="DeathNotification" table="handover_death_notification">
+  <id name="id" column="death_notification_id"><generator class="native"/></id>
+  <property name="notificationType" column="notification_type" not-null="true" length="12"/>
+  <many-to-one name="patient" class="org.openmrs.Patient" column="patient_id" not-null="true"/>
+  <many-to-one name="location" class="org.openmrs.Location" column="location_id"/>
+  <property name="deathDate" column="death_date" type="timestamp"/>
+  <property name="status" column="status" not-null="true" length="12"/>
+  <many-to-one name="notifiedBy" class="org.openmrs.User" column="notified_by"/>
+  <property name="dateNotified" column="date_notified" type="timestamp"/>
+  <property name="signatureImage" column="signature_image" type="text" length="16777215"/>
+  <property name="emailTo" column="email_to" length="500"/>
+  <property name="emailSent" column="email_sent" type="timestamp"/>
+  <property name="emailError" column="email_error" type="text" length="65535"/>
+  <map name="answers" table="handover_death_notification_answer" lazy="false" sort="unsorted">
+   <key column="death_notification_id" not-null="true"/>
+   <map-key column="question" type="string" length="50"/>
+   <element column="answer" type="text" length="65535" not-null="true"/>
+  </map>
+  <many-to-one name="creator" class="org.openmrs.User" column="creator" not-null="true"/>
+  <property name="dateCreated" column="date_created" not-null="true"/>
+  <many-to-one name="changedBy" class="org.openmrs.User" column="changed_by"/>
+  <property name="dateChanged" column="date_changed"/>
+  <property name="voided" not-null="true"/>
+  <many-to-one name="voidedBy" class="org.openmrs.User" column="voided_by"/>
+  <property name="dateVoided" column="date_voided"/>
+  <property name="voidReason" column="void_reason"/>
+  <property name="uuid" unique="true" length="38" not-null="true"/>
+ </class>
+</hibernate-mapping>

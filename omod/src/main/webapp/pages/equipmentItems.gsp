@@ -1,6 +1,6 @@
-<% ui.decorateWith("appui","standardEmrPage"); ui.includeCss("patienthandover","patienthandover.css"); def items=binding.hasVariable('equipmentItems')?equipmentItems:[] %>
+<% ui.decorateWith("appui","standardEmrPage"); ui.includeCss("phsurveillance","phsurveillance.css"); def items=binding.hasVariable('equipmentItems')?equipmentItems:[] %>
 <script>var breadcrumbs=[{icon:"icon-home",link:'/'+OPENMRS_CONTEXT_PATH+'/index.htm'},{label:"Equipment Items"}];</script>
-<div class="ph-page">${ui.includeFragment("patienthandover","handoverNavigation",[activeTab:"equipmentItems"])}
+<div class="ph-page">${ui.includeFragment("phsurveillance","handoverNavigation",[activeTab:"equipmentItems"])}
 <h2>Equipment Items</h2>
 <p class="ph-location-card">
 <strong>Login location:</strong> ${currentLocation?.name?:'Select a location'}</p>
@@ -12,7 +12,7 @@
 <%}%>
 <section class="ph-equipment-admin">
 <h3>Add or upload equipment</h3>
-<form action="${ui.pageLink('patienthandover','equipmentHandover')}" method="post" enctype="multipart/form-data" class="ph-equipment-add-form">
+<form action="${ui.pageLink('phsurveillance','equipmentHandover')}" method="post" enctype="multipart/form-data" class="ph-equipment-add-form">
 <input type="hidden" name="action" value="addItem"/>
 <input type="hidden" name="returnPage" value="equipmentItems"/>
 <label>Equipment name<input name="equipmentName"/>
@@ -32,7 +32,7 @@
 <label>Upload CSV<input type="file" name="equipmentCsv" accept=".csv"/>
 </label>
 <button type="submit">Upload CSV</button>
-<a class="ph-button-link" href="${ui.resourceLink('patienthandover','templates/equipment-items-template.csv')}">Download template</a>
+<a class="ph-button-link" href="${ui.resourceLink('phsurveillance','templates/equipment-items-template.csv')}">Download template</a>
 </form>
 </section>
 <div class="ph-table-scroll">
@@ -58,7 +58,7 @@
 <td>${i.equipmentStatus}</td>
 <td>${i.observation?:'-'}</td>
 <td>
-<form action="${ui.pageLink('patienthandover','equipmentHandover')}" method="post" class="ph-inline-form">
+<form action="${ui.pageLink('phsurveillance','equipmentHandover')}" method="post" class="ph-inline-form">
 <input type="hidden" name="action" value="removeItem"/>
 <input type="hidden" name="returnPage" value="equipmentItems"/>
 <input type="hidden" name="equipmentItemId" value="${i.id}"/>

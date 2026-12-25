@@ -3,19 +3,19 @@
 
 	<parent>
 		<groupId>org.openmrs.module</groupId>
-		<artifactId>patienthandover</artifactId>
-		<version>1.5.2</version>
+		<artifactId>phsurveillance</artifactId>
+		<version>2.11.0</version>
 	</parent>
 
-	<artifactId>patienthandover-omod</artifactId>
+	<artifactId>phsurveillance-omod</artifactId>
 	<packaging>jar</packaging>
-	<name>Handover OMOD</name>
+	<name>PH Surveillance OMOD</name>
 	<description>OMOD submodule for Handover</description>
 
 	<dependencies>
 		<dependency>
 			<groupId>org.openmrs.module</groupId>
-			<artifactId>patienthandover-api</artifactId>
+			<artifactId>phsurveillance-api</artifactId>
 			<version>${project.version}</version>
 		</dependency>
 
@@ -86,7 +86,7 @@
 		</dependency></dependencies>
 
 	<build>
-		<finalName>handover-${project.parent.version}</finalName>
+		<finalName>phsurveillance-${project.parent.version}</finalName>
 
 		<resources>
 			<resource>

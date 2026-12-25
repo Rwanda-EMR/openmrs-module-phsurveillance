@@ -1,0 +1,50 @@
+/* ---- PH Surveillance Form Workspaces additions (tools/formworkspace/formworkspace-extra.css) ---- */
+#mf-form iframe.fw-page-frame { width: 100%; min-height: 78vh; border: 0; display: none; background: #fff; }
+#mf-form iframe.fw-page-frame.is-active { display: block; }
+#fw-encounters { display: none; background: #fff; border: 1px solid #dfe5ec; border-radius: 8px; padding: 10px 12px; }
+#fw-encounters .fw-enc-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+#fw-encounters .fw-enc-search { flex: 1; min-width: 220px; padding: 5px 8px; }
+#fw-encounters .fw-enc-count { color: #5a6b7d; font-size: .9em; }
+#fw-encounters table.fw-enc-table { width: 100%; border-collapse: collapse; }
+#fw-encounters table.fw-enc-table th { text-align: left; font-size: .85em; color: #5a6b7d; border-bottom: 2px solid #dfe5ec; padding: 5px 6px; }
+#fw-encounters table.fw-enc-table td { padding: 6px; border-bottom: 1px solid #eef1f4; }
+#fw-encounters table.fw-enc-table tbody tr { cursor: pointer; }
+#fw-encounters table.fw-enc-table tbody tr:hover { background: #eef6f5; }
+#fw-encounters .fw-enc-name { font-weight: bold; color: #00463f; }
+#mf-form .mf-section-action.fw-missing { opacity: .55; cursor: not-allowed; text-decoration: line-through; }
+#mf-form .service-encounters { background: #ccfbf1; color: #115e59; }
+#mf-form .header-service-option.is-active { outline: 2px solid currentColor; outline-offset: -2px; }
+#mf-form .fw-pharmacy-wrap { position: relative; display: inline-flex; }
+#mf-form .fw-pharmacy-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 200px; background: #fff;
+    border: 1px solid #d5dee8; border-radius: 8px; box-shadow: 0 6px 18px rgba(16,42,67,.15); padding: 4px; display: flex; flex-direction: column; }
+#mf-form .fw-pharmacy-menu[hidden] { display: none; }
+#mf-form .fw-pharmacy-menu button { all: unset; cursor: pointer; text-align: left; white-space: nowrap; padding: 8px 12px; border-radius: 6px; color: #6b21a8; font-weight: 600; font-size: 13px; }
+#mf-form .fw-pharmacy-menu button:hover { background: #f3e8ff; }
+#fw-enc-detail { background: #fff; border: 1px solid #d5dee8; border-radius: 8px; padding: 12px 16px; }
+#fw-enc-detail .fw-enc-meta { color: #52606d; margin: 6px 0 10px; }
+#fw-enc-detail ul.fw-enc-obs { margin: 0 0 10px; padding-left: 18px; line-height: 1.6; }
+#fw-enc-detail ul.fw-enc-obs ul { padding-left: 18px; }
+#fw-enc-detail h4 { margin: 10px 0 4px; color: #00463f; }
+#fw-enc-detail .fw-enc-none { color: #829ab1; font-style: italic; }
+#fw-encounters .fw-enc-pager { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 10px; }
+#fw-encounters .fw-enc-pager span { color: #52606d; font-size: .9em; }
+#fw-encounters .fw-enc-pager button, #fw-enc-toolbar button { height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #00796b;
+    background: #fff; color: #00695c; font-weight: 600; cursor: pointer; }
+#fw-encounters .fw-enc-pager button:disabled { opacity: .4; cursor: default; }
+#fw-enc-toolbar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; background: #f5f7fa; border: 1px solid #d9e2ec;
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+#fw-enc-toolbar .fw-enc-what { flex: 1; color: #334e68; font-weight: 600; }
+#fw-enc-toolbar button.fw-enc-edit { background: #00796b; color: #fff; }
+#fw-enc-toolbar button.fw-enc-delete { border-color: #c62828; color: #c62828; }
+#fw-enc-toolbar button.fw-enc-delete:hover { background: #fdecea; }
+#fw-dialog { position: fixed; inset: 0; z-index: 10000; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; }
+#fw-dialog .fw-dialog-box { background: #fff; border-radius: 10px; padding: 18px 20px; width: min(440px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.25); font-size: 14px; }
+#fw-dialog h3 { margin: 0 0 12px; color: #00463f; font-size: 1.15em; }
+#fw-dialog label { display: block; font-weight: 600; margin: 0 0 10px; color: #334e68; }
+#fw-dialog select, #fw-dialog input { display: block; width: 100%; box-sizing: border-box; height: 36px; margin-top: 4px; border: 1px solid #bcccdc; border-radius: 6px; padding: 0 8px; font-weight: normal; }
+#fw-dialog .fw-dialog-note { color: #627d98; margin: 0; }
+#fw-dialog .fw-dialog-error { color: #b3261e; min-height: 1em; margin: 8px 0 0; }
+#fw-dialog .fw-dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+#fw-dialog .fw-dialog-buttons button { height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid #00796b; background: #fff; color: #00695c; font-weight: 600; cursor: pointer; }
+#fw-dialog .fw-dialog-buttons .fw-dialog-ok { background: #00796b; color: #fff; }
+#fw-dialog .fw-dialog-buttons .fw-dialog-ok:disabled { opacity: .6; }

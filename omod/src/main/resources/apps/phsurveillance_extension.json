@@ -1,0 +1,52 @@
+[
+    {
+        "id": "phsurveillance.maternalDeathNotification.patientDashboard",
+        "extensionPointId": "patientDashboard.overallActions",
+        "type": "link",
+        "label": "Maternal Death Notification",
+        "icon": "icon-envelope",
+        "url": "phsurveillance/maternalDeathNotification.page?patientId={{patient.uuid}}",
+        "order": 60,
+        "requiredPrivilege": "PH Surveillance: Death Review",
+        "require": "patient.person.gender == 'F'"
+    },
+    {
+        "id": "phsurveillance.maternalDeathReview.patientDashboard",
+        "extensionPointId": "patientDashboard.overallActions",
+        "type": "link",
+        "label": "Maternal Death Review",
+        "icon": "icon-file-alt",
+        "url": "phsurveillance/deathReviews.page?type=MATERNAL&tab=todo&start={{patient.uuid}}#drStartTitle",
+        "order": 61,
+        "requiredPrivilege": "PH Surveillance: Death Review",
+        "require": "patient.person.gender == 'F'"
+    },
+    {
+        "id": "phsurveillance.childDeathReview.patientDashboard",
+        "extensionPointId": "patientDashboard.overallActions",
+        "type": "link",
+        "label": "Under 5 Death Review",
+        "icon": "icon-file-alt",
+        "url": "phsurveillance/deathReviews.page?type=CHILD&tab=todo&start={{patient.uuid}}#drStartTitle",
+        "order": 62,
+        "requiredPrivilege": "PH Surveillance: Death Review"
+    },
+    {
+        "id": "phsurveillance.formWorkspaces.systemAdministration",
+        "extensionPointId": "systemAdministration.apps",
+        "type": "link",
+        "label": "Form Workspaces",
+        "icon": "icon-th-large",
+        "url": "phsurveillance/formWorkspaces.page",
+        "order": 50,
+        "requiredPrivilege": "PH Surveillance: Manage Form Workspaces"
+    },
+    {
+        "id": "phsurveillance.formWorkspaces.dashboardLinks",
+        "extensionPointId": "patientDashboard.includeFragments",
+        "extensionParams": {
+            "provider": "phsurveillance",
+            "fragment": "formWorkspaceLinks"
+        }
+    }
+]

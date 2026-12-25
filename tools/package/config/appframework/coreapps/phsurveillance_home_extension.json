@@ -1,0 +1,12 @@
+[
+    {
+        "id": "phsurveillance.home.laboratoryData",
+        "extensionPointId": "org.openmrs.referenceapplication.homepageLink",
+        "type": "link",
+        "label": "Laboratory Reports",
+        "url": "phsurveillance/laboratoryData.page",
+        "icon": "fas fa-fw fa-vials",
+        "requiredPrivilege": "PH Surveillance: View Reports",
+        "order": 8
+    }
+]

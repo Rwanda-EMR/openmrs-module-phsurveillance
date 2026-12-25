@@ -1,11 +1,11 @@
 <%
 ui.decorateWith("appui","standardEmrPage")
-ui.includeCss("patienthandover","patienthandover.css")
+ui.includeCss("phsurveillance","phsurveillance.css")
 def openmrsContextPath=binding.hasVariable("openmrsContextPath")?binding.getVariable("openmrsContextPath"):"/openmrs"
 def teamsByHandover=binding.hasVariable("teamsByHandover")?binding.getVariable("teamsByHandover"):[:]
 %>
 <script>var breadcrumbs=[{icon:"icon-home",link:'/'+OPENMRS_CONTEXT_PATH+'/index.htm'},{label:"Emergency Trolley Report"}];</script>
-<div class="ph-page">${ui.includeFragment("patienthandover","handoverNavigation",[activeTab:"trolleyReport"])}
+<div class="ph-page">${ui.includeFragment("phsurveillance","handoverNavigation",[activeTab:"trolleyReport"])}
 <%if(currentLocation==null){%>
 <div class="ph-alert ph-alert-error">Select a login location.</div>
 <%}else{%>
@@ -30,8 +30,8 @@ def teamsByHandover=binding.hasVariable("teamsByHandover")?binding.getVariable("
 </select>
 </label>
 <button type="submit">Run Report</button>
-<button type="submit" formaction="${openmrsContextPath}/module/patienthandover/handoverPdf.form" name="type" value="TROLLEY">Download PDF</button>
-<button type="submit" formaction="${openmrsContextPath}/module/patienthandover/emergencyTrolleyReport.form">Download CSV</button>
+<button type="submit" formaction="${openmrsContextPath}/module/phsurveillance/handoverPdf.form" name="type" value="TROLLEY">Download PDF</button>
+<button type="submit" formaction="${openmrsContextPath}/module/phsurveillance/emergencyTrolleyReport.form">Download CSV</button>
 </form>
 <div class="ph-report-summary">
 <div class="ph-report-summary-card">
@@ -67,20 +67,20 @@ def teamsByHandover=binding.hasVariable("teamsByHandover")?binding.getVariable("
 <tr>
 <td colspan="9">No trolley handovers match these filters.</td>
 </tr>
-<%}else{handovers.each{h-> def team=teamsByHandover[h.uuid]?:[]; def senders=team.findAll{it.role=='OUTGOING'&&!it.voided}; def receivers=team.findAll{it.role=='RECEIVING'&&!it.voided};%>
+<%}else{def signImgs=org.openmrs.api.context.Context.getService(org.openmrs.util.OpenmrsClassLoader.getInstance().loadClass('org.openmrs.module.phsurveillance.api.PatienthandoverService')).getHandoverSignImagesFor('TROLLEY', handovers*.uuid);handovers.each{h-> def team=teamsByHandover[h.uuid]?:[]; def senders=team.findAll{it.role=='OUTGOING'&&!it.voided}; def receivers=team.findAll{it.role=='RECEIVING'&&!it.voided};%>
 <tr class="ph-report-batch-row">
 <td>${h.transactionReference}</td>
 <td>${h.dateSubmitted}</td>
 <td>${h.trolley?.trolleyName ?: 'Default Emergency Trolley'}</td>
 <td>${h.shift}</td>
 <td>
-<%if(!team.isEmpty()){%>Senders: ${senders.count{it.signed}}/${senders.size()} &nbsp; Receivers: ${receivers.count{it.signed}}/${receivers.size()}<%}else{%>Sender: ${h.creator?.person?.personName?.fullName?:'-'} &nbsp; Receiver: ${h.receivingProvider?.name?:'-'}<%}%>
+<%if(!team.isEmpty()){%>Senders: ${senders.count{it.signed}}/${senders.size()} &nbsp; Receivers: ${receivers.count{it.signed}}/${receivers.size()}<%}else{%>Sender: ${h.creator?.person?.personName?.fullName?:'-'} &nbsp; Receiver: ${h.receivingProvider?.name?:'-'}<%}%>${ ui.includeFragment("phsurveillance", "signatureStrip", [images: signImgs[h.uuid], compact: true]) }
 </td>
 <td>${h.status}</td>
 <td>${h.status=='CANCELLED' ? h.dateCancelled : (h.dateReceived?:'-')}</td>
 <td>${h.items.size()}</td>
 <td>
-<button type="button" onclick="toggleTrolleyReport('${h.uuid}')">View</button> <a class="ph-button-link" href="${openmrsContextPath}/module/patienthandover/emergencyTrolleyReport.form?handoverUuid=${h.uuid}">Export CSV</a> <a class="ph-button-link" href="${openmrsContextPath}/module/patienthandover/handoverPdf.form?type=TROLLEY&amp;key=${h.uuid}">Download PDF</a>
+<button type="button" onclick="toggleTrolleyReport('${h.uuid}')">View</button> <a class="ph-button-link" href="${openmrsContextPath}/module/phsurveillance/emergencyTrolleyReport.form?handoverUuid=${h.uuid}">Export CSV</a> <a class="ph-button-link" href="${openmrsContextPath}/module/phsurveillance/handoverPdf.form?type=TROLLEY&amp;key=${h.uuid}">Download PDF</a>
 </td>
 </tr>
 <tr id="${h.uuid}" class="ph-print-detail-row" style="display:none">
@@ -138,6 +138,6 @@ def teamsByHandover=binding.hasVariable("teamsByHandover")?binding.getVariable("
 <%}}%>
 </tbody>
 </table>
-</div>${ui.includeFragment("patienthandover","pagination",[pageName:"emergencyTrolleyReport",currentPage:binding.hasVariable('trolleyCurrentPage')?trolleyCurrentPage:1,totalPages:binding.hasVariable('trolleyTotalPages')?trolleyTotalPages:1,totalItems:binding.hasVariable('trolleyTotalItems')?trolleyTotalItems:0,parameters:[fromDate:fromDate,toDate:toDate,shift:shift,status:status]])}<%}%>
+</div>${ui.includeFragment("phsurveillance","pagination",[pageName:"emergencyTrolleyReport",currentPage:binding.hasVariable('trolleyCurrentPage')?trolleyCurrentPage:1,totalPages:binding.hasVariable('trolleyTotalPages')?trolleyTotalPages:1,totalItems:binding.hasVariable('trolleyTotalItems')?trolleyTotalItems:0,parameters:[fromDate:fromDate,toDate:toDate,shift:shift,status:status]])}<%}%>
 </div>
 <script>function toggleTrolleyReport(id){var r=document.getElementById(id);r.style.display=r.style.display==='table-row'?'none':'table-row';}</script>

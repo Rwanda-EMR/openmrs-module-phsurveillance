@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!DOCTYPE hibernate-mapping PUBLIC "-//Hibernate/Hibernate Mapping DTD 3.0//EN" "http://hibernate.sourceforge.net/hibernate-mapping-3.0.dtd">
+<hibernate-mapping package="org.openmrs.module.phsurveillance.domain">
+ <class name="FormWorkspace" table="handover_form_workspace">
+  <id name="id" column="form_workspace_id"><generator class="native"/></id>
+  <property name="name" column="name" not-null="true" length="255"/>
+  <property name="description" column="description" length="1000"/>
+  <property name="requiredPrivilege" column="required_privilege" length="255"/>
+  <property name="locationUuids" column="location_uuids" type="text" length="65535"/>
+  <property name="definition" column="definition" type="text" length="16777215" not-null="true"/>
+  <many-to-one name="creator" class="org.openmrs.User" column="creator" not-null="true"/>
+  <property name="dateCreated" column="date_created" not-null="true"/>
+  <many-to-one name="changedBy" class="org.openmrs.User" column="changed_by"/>
+  <property name="dateChanged" column="date_changed"/>
+  <property name="retired" not-null="true"/>
+  <many-to-one name="retiredBy" class="org.openmrs.User" column="retired_by"/>
+  <property name="dateRetired" column="date_retired"/>
+  <property name="retireReason" column="retire_reason"/>
+  <property name="uuid" unique="true" length="38" not-null="true"/>
+ </class>
+</hibernate-mapping>
