@@ -7,6 +7,8 @@ pdf-preview/
 update_user_guide.py
 docs/
 Handover_Module_User_Guide_*.docx
+handover_guide_contact.png
+location-inventory.tsv
 
 # IDE files
 .idea/
